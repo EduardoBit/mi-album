@@ -7,6 +7,7 @@ import { ForgotPasswordPage } from '@/features/auth/pages/ForgotPasswordPage';
 import { InvitePage } from '@/features/auth/pages/InvitePage';
 import { HomePage } from '@/features/home/pages/HomePage';
 import { SettingsPage } from '@/features/home/pages/SettingsPage';
+import { ChaptersPage } from '@/features/chapters/pages/ChaptersPage';
 
 function ComingSoon({ title }: { title: string }) {
   return (
@@ -27,7 +28,7 @@ export function AppRouter() {
         <Route element={<RequireAuth />}>
           <Route element={<AppLayout />}>
             <Route path="/app" element={<HomePage />} />
-            <Route path="/app/story" element={<ComingSoon title="Nuestra historia" />} />
+            <Route path="/app/story" element={<ChaptersPage />} />
             <Route path="/app/gallery" element={<ComingSoon title="Galería" />} />
             <Route path="/app/timeline" element={<ComingSoon title="Línea de tiempo" />} />
             <Route path="/app/dates" element={<ComingSoon title="Fechas especiales" />} />
