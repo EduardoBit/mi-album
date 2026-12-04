@@ -1,18 +1,19 @@
 import { useState } from 'react';
 import { useLetters } from '@/features/letters/hooks/useLetters';
 import { useAuth } from '@/features/auth/hooks/useAuth';
-import { PageContainer } from '@/components/layout/PageContainer';
+import { LetterEditor } from '@/features/letters/components/LetterEditor';
 
 const CATEGORIES = ['LOVE', 'GRATITUDE', 'MEMORY', 'SPECIAL_DATE', 'OPEN_WHEN', 'OTHER'];
 
 export function LettersPage() {
-  const { data: letters, coupleId, create, remove, favorite } = useLetters();
+  const { data: letters, coupleId, create, remove, favorite, update } = useLetters();
   const { user } = useAuth();
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
   const [category, setCategory] = useState('LOVE');
   const [availableAt, setAvailableAt] = useState('');
   const [showForm, setShowForm] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -56,19 +57,35 @@ export function LettersPage() {
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {letters?.map((l) => (
           <div key={l.id} className="rounded-2xl bg-surface border border-primary/50 p-5 space-y-2">
-            <div className="flex items-start justify-between gap-2">
-              <h2 className="font-display text-lg font-semibold text-text">{l.title}</h2>
-              <button onClick={() => favorite.mutate({ id: l.id, value: !l.is_favorite })} className="text-lg">
-                {l.is_favorite ? '❤️' : '🤍'}
-              </button>
-            </div>
-            <p className="text-xs text-muted">{l.category ?? 'Sin categoría'}{l.locked ? ' · Bloqueada' : ''}</p>
-            {l.locked ? (
-              <p className="text-sm text-muted italic">Disponible el {l.available_at}</p>
+            {editingId === l.id ? (
+              <LetterEditor
+                initial={{ title: l.title, content: l.content, category: l.category, available_at: l.available_at }}
+                onSubmit={async (data) => {
+                  await update.mutateAsync({ id: l.id, input: data });
+                  setEditingId(null);
+                }}
+                onCancel={() => setEditingId(null)}
+              />
             ) : (
-              <p className="text-sm text-secondary line-clamp-3">{l.content}</p>
+              <>
+                <div className="flex items-start justify-between gap-2">
+                  <h2 className="font-display text-lg font-semibold text-text">{l.title}</h2>
+                  <button onClick={() => favorite.mutate({ id: l.id, value: !l.is_favorite })} className="text-lg">
+                    {l.is_favorite ? '❤️' : '🤍'}
+                  </button>
+                </div>
+                <p className="text-xs text-muted">{l.category ?? 'Sin categoría'}{l.locked ? ' · Bloqueada' : ''}</p>
+                {l.locked ? (
+                  <p className="text-sm text-muted italic">Disponible el {l.available_at}</p>
+                ) : (
+                  <p className="text-sm text-secondary line-clamp-3">{l.content}</p>
+                )}
+                <div className="flex gap-3">
+                  <button onClick={() => setEditingId(l.id)} className="text-xs text-muted hover:text-text">Editar</button>
+                  <button onClick={() => remove.mutate(l.id)} className="text-xs text-muted hover:text-red-600">Eliminar</button>
+                </div>
+              </>
             )}
-            <button onClick={() => remove.mutate(l.id)} className="text-xs text-muted hover:text-red-600">Eliminar</button>
           </div>
         ))}
       </div>
