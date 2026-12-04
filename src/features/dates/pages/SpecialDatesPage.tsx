@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useSpecialDates } from '@/features/dates/hooks/useSpecialDates';
 import { nextOccurrence, daysUntil } from '@/features/dates/services/dates.service';
 import { PageContainer } from '@/components/layout/PageContainer';
+import { Countdown } from '@/features/dates/components/Countdown';
 
 export function SpecialDatesPage() {
   const { data: dates, coupleId, create, remove } = useSpecialDates();
@@ -53,7 +54,7 @@ export function SpecialDatesPage() {
               {d.description && <p className="text-sm text-secondary">{d.description}</p>}
               <p className="text-xs text-muted">{d.event_date} {d.recurrence === 'YEARLY' ? '(anual)' : ''}</p>
               <p className="text-sm font-medium text-text">
-                {days === 0 ? '¡Hoy!' : days > 0 ? `En ${days} días` : 'Pasado'}
+                <Countdown days={days} />
               </p>
             </div>
           );

@@ -1,11 +1,16 @@
 import { useState } from 'react';
 import { useTimeline } from '@/features/timeline/hooks/useTimeline';
+import { useChapters } from '@/features/chapters/hooks/useChapters';
 import { PageContainer } from '@/components/layout/PageContainer';
 
 export function TimelinePage() {
+  const { data: chapters } = useChapters();
   const [year, setYear] = useState<number | undefined>();
   const [favorite, setFavorite] = useState(false);
-  const { data: memories } = useTimeline({ year, favorite });
+  const [chapterId, setChapterId] = useState<string | undefined>();
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+  const { data: memories } = useTimeline({ year, favorite, chapterId, from: from || undefined, to: to || undefined });
 
   const grouped = (memories ?? []).reduce<Record<string, typeof memories>>((acc, m) => {
     const y = m.memory_date.slice(0, 4);
@@ -20,7 +25,7 @@ export function TimelinePage() {
     <PageContainer>
       <div className="flex items-center justify-between mb-6">
         <h1 className="font-display text-2xl font-semibold text-text">Línea de tiempo</h1>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <select
             value={year ?? ''}
             onChange={(e) => setYear(e.target.value ? Number(e.target.value) : undefined)}
@@ -31,6 +36,16 @@ export function TimelinePage() {
               <option key={y} value={y}>{y}</option>
             ))}
           </select>
+          <select
+            value={chapterId ?? ''}
+            onChange={(e) => setChapterId(e.target.value || undefined)}
+            className="rounded-lg border border-primary/60 px-3 py-2 bg-background text-sm"
+          >
+            <option value="">Todos los capítulos</option>
+            {chapters?.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
+          </select>
+          <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="rounded-lg border border-primary/60 px-3 py-2 bg-background text-sm" />
+          <input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="rounded-lg border border-primary/60 px-3 py-2 bg-background text-sm" />
           <button
             onClick={() => setFavorite((v) => !v)}
             className={`rounded-lg px-3 py-2 text-sm ${favorite ? 'bg-secondary text-surface' : 'border border-primary/60'}`}
