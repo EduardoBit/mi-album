@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useLetters } from '@/features/letters/hooks/useLetters';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { LetterEditor } from '@/features/letters/components/LetterEditor';
+import { PageContainer } from '@/components/layout/PageContainer';
 
 const CATEGORIES = ['LOVE', 'GRATITUDE', 'MEMORY', 'SPECIAL_DATE', 'OPEN_WHEN', 'OTHER'];
 
