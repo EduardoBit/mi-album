@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useMemories } from '@/features/memories/hooks/useMemories';
 import { getMediaByMemory } from '@/features/memories/services/memories.service';
 import { getSignedUrl } from '@/features/memories/services/media.service';
@@ -11,15 +11,17 @@ export function MemoriesPage() {
   const [showDeleted, setShowDeleted] = useState(false);
   const [mediaUrls, setMediaUrls] = useState<Record<string, string>>({});
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
+  const loadedRef = useRef<Set<string>>(new Set());
   const [reloadKey, setReloadKey] = useState(0);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editTitle, setEditTitle] = useState('');
   const [editDescription, setEditDescription] = useState('');
 
   useEffect(() => {
-    setMediaUrls({});
     if (!memories) return;
     memories.forEach(async (m) => {
+      if (loadedRef.current.has(m.id)) return;
+      loadedRef.current.add(m.id);
       const media = await getMediaByMemory(m.id);
       if (media.length > 0) {
         const url = await getSignedUrl(media[0].storage_path);
