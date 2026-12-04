@@ -1,0 +1,2 @@
+-- Seed de desarrollo opcional para Our Little Universe.
+-- Se completará en Sprint 1 cuando existan usuarios de prueba en auth.users.
