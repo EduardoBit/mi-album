@@ -2,15 +2,16 @@ import { useState } from 'react';
 
 const CATEGORIES = ['OUR_SONG', 'TRAVEL', 'SPECIAL_MOMENT', 'FAVORITES', 'OTHER'];
 
-export function SongForm({ onSubmit, onCancel }: {
+export function SongForm({ initial, onSubmit, onCancel }: {
+  initial?: { title: string; artist: string; external_url: string; description: string | null; category: string | null };
   onSubmit: (data: { title: string; artist: string; external_url: string; description: string | null; category: string }) => void;
   onCancel: () => void;
 }) {
-  const [title, setTitle] = useState('');
-  const [artist, setArtist] = useState('');
-  const [url, setUrl] = useState('');
-  const [description, setDescription] = useState('');
-  const [category, setCategory] = useState('OUR_SONG');
+  const [title, setTitle] = useState(initial?.title ?? '');
+  const [artist, setArtist] = useState(initial?.artist ?? '');
+  const [url, setUrl] = useState(initial?.external_url ?? '');
+  const [description, setDescription] = useState(initial?.description ?? '');
+  const [category, setCategory] = useState(initial?.category ?? 'OUR_SONG');
 
   const isValid = () => { try { new URL(url); return true; } catch { return false; } };
 

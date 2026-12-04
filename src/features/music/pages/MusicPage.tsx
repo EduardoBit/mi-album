@@ -1,17 +1,19 @@
 import { useState } from 'react';
 import { useSongs } from '@/features/music/hooks/useSongs';
+import { SongForm } from '@/features/music/components/SongForm';
 import { PageContainer } from '@/components/layout/PageContainer';
 
 const CATEGORIES = ['OUR_SONG', 'TRAVEL', 'SPECIAL_MOMENT', 'FAVORITES', 'OTHER'];
 
 export function MusicPage() {
-  const { data: songs, coupleId, create, remove } = useSongs();
+  const { data: songs, coupleId, create, remove, update } = useSongs();
   const [title, setTitle] = useState('');
   const [artist, setArtist] = useState('');
   const [url, setUrl] = useState('');
   const [description, setDescription] = useState('');
   const [category, setCategory] = useState('OUR_SONG');
   const [showForm, setShowForm] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -63,18 +65,34 @@ export function MusicPage() {
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {songs?.map((s) => (
           <div key={s.id} className="rounded-2xl bg-surface border border-primary/50 p-5 space-y-2">
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <h2 className="font-display text-lg font-semibold text-text">{s.title}</h2>
-                <p className="text-sm text-secondary">{s.artist}</p>
-              </div>
-              <button onClick={() => remove.mutate(s.id)} className="text-xs text-muted hover:text-red-600">Eliminar</button>
-            </div>
-            {s.description && <p className="text-sm text-secondary">{s.description}</p>}
-            <p className="text-xs text-muted">{s.category}</p>
-            <a href={s.external_url} target="_blank" rel="noopener noreferrer" className="text-sm text-secondary hover:underline">
-              Abrir en plataforma
-            </a>
+            {editingId === s.id ? (
+              <SongForm
+                initial={s}
+                onSubmit={async (data) => {
+                  await update.mutateAsync({ id: s.id, input: data });
+                  setEditingId(null);
+                }}
+                onCancel={() => setEditingId(null)}
+              />
+            ) : (
+              <>
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <h2 className="font-display text-lg font-semibold text-text">{s.title}</h2>
+                    <p className="text-sm text-secondary">{s.artist}</p>
+                  </div>
+                  <div className="flex gap-2">
+                    <button onClick={() => setEditingId(s.id)} className="text-xs text-muted hover:text-text">Editar</button>
+                    <button onClick={() => remove.mutate(s.id)} className="text-xs text-muted hover:text-red-600">Eliminar</button>
+                  </div>
+                </div>
+                {s.description && <p className="text-sm text-secondary">{s.description}</p>}
+                <p className="text-xs text-muted">{s.category}</p>
+                <a href={s.external_url} target="_blank" rel="noopener noreferrer" className="text-sm text-secondary hover:underline">
+                  Abrir en plataforma
+                </a>
+              </>
+            )}
           </div>
         ))}
       </div>
