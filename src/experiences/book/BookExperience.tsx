@@ -29,16 +29,20 @@ function SectionPage({ section }: { section: string }) {
 export function BookExperience() {
   const { index, total, section, go, next, prev } = useBookNavigation();
   const [lightboxSrc, setLightboxSrc] = useState<string | null>(null);
-  const touchStart = useRef<number | null>(null);
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
 
   const handleTouchStart = (e: TouchEvent) => {
-    touchStart.current = e.touches[0].clientX;
+    touchStart.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
   };
   const handleTouchEnd = (e: TouchEvent) => {
-    if (touchStart.current === null) return;
-    const diff = e.changedTouches[0].clientX - touchStart.current;
-    if (diff > 50) prev();
-    else if (diff < -50) next();
+    if (!touchStart.current) return;
+    const dx = e.changedTouches[0].clientX - touchStart.current.x;
+    const dy = e.changedTouches[0].clientY - touchStart.current.y;
+    // Only horizontal swipe if horizontal movement dominates
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+      if (dx > 0) prev();
+      else next();
+    }
     touchStart.current = null;
   };
 
