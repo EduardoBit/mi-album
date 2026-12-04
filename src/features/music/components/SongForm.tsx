@@ -13,7 +13,12 @@ export function SongForm({ initial, onSubmit, onCancel }: {
   const [description, setDescription] = useState(initial?.description ?? '');
   const [category, setCategory] = useState(initial?.category ?? 'OUR_SONG');
 
-  const isValid = () => { try { new URL(url); return true; } catch { return false; } };
+  const isValid = () => {
+    try {
+      const parsed = new URL(url);
+      return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+    } catch { return false; }
+  };
 
   return (
     <form onSubmit={(e) => { e.preventDefault(); if (!isValid()) return; onSubmit({ title, artist, external_url: url, description: description || null, category }); }} className="space-y-3">

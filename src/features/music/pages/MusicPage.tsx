@@ -34,7 +34,10 @@ export function MusicPage() {
   };
 
   const isValidUrl = (u: string) => {
-    try { new URL(u); return true; } catch { return false; }
+    try {
+      const parsed = new URL(u);
+      return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+    } catch { return false; }
   };
 
   return (
