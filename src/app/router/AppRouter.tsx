@@ -1,18 +1,18 @@
 import { BrowserRouter, Route, Routes } from 'react-router';
 import { RequireAuth } from '@/app/guards/RequireAuth';
+import { AppLayout } from '@/components/layout/AppLayout';
 import { LoginPage } from '@/features/auth/pages/LoginPage';
 import { RegisterPage } from '@/features/auth/pages/RegisterPage';
 import { ForgotPasswordPage } from '@/features/auth/pages/ForgotPasswordPage';
 import { InvitePage } from '@/features/auth/pages/InvitePage';
+import { HomePage } from '@/features/home/pages/HomePage';
+import { SettingsPage } from '@/features/home/pages/SettingsPage';
 
-function AppHome() {
+function ComingSoon({ title }: { title: string }) {
   return (
-    <main className="min-h-screen flex items-center justify-center px-6">
-      <section className="w-full max-w-2xl rounded-3xl bg-surface border border-primary/70 shadow-sm p-8 sm:p-12 text-center">
-        <h1 className="font-display text-4xl font-semibold text-text mb-3">Our Little Universe</h1>
-        <p className="text-secondary">Bienvenido a tu álbum compartido.</p>
-      </section>
-    </main>
+    <div className="min-h-[60vh] flex items-center justify-center">
+      <p className="text-muted">{title} — próximamente</p>
+    </div>
   );
 }
 
@@ -25,7 +25,18 @@ export function AppRouter() {
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         <Route path="/invite/:token" element={<InvitePage />} />
         <Route element={<RequireAuth />}>
-          <Route path="/app" element={<AppHome />} />
+          <Route element={<AppLayout />}>
+            <Route path="/app" element={<HomePage />} />
+            <Route path="/app/story" element={<ComingSoon title="Nuestra historia" />} />
+            <Route path="/app/gallery" element={<ComingSoon title="Galería" />} />
+            <Route path="/app/timeline" element={<ComingSoon title="Línea de tiempo" />} />
+            <Route path="/app/dates" element={<ComingSoon title="Fechas especiales" />} />
+            <Route path="/app/letters" element={<ComingSoon title="Cartas" />} />
+            <Route path="/app/music" element={<ComingSoon title="Música" />} />
+            <Route path="/app/trips" element={<ComingSoon title="Viajes" />} />
+            <Route path="/app/bucket-list" element={<ComingSoon title="Nuestro futuro" />} />
+            <Route path="/app/settings" element={<SettingsPage />} />
+          </Route>
         </Route>
         <Route path="*" element={<LoginPage />} />
       </Routes>
