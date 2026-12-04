@@ -67,7 +67,19 @@ export function MemoryForm({ onDone }: { onDone?: () => void }) {
         {chapters?.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
       </select>
       <input value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Lugar (opcional)" className="w-full rounded-lg border border-primary/60 px-3 py-2 bg-background" />
-      <input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={(e) => setFiles(e.target.files)} className="w-full text-sm" />
+      <label className="block">
+        <span className="text-sm text-secondary mb-1 block">Fotografías</span>
+        <input
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          multiple
+          onChange={(e) => setFiles(e.target.files)}
+          className="block w-full text-sm text-secondary file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-secondary file:text-surface file:font-medium hover:file:opacity-90 cursor-pointer"
+        />
+      </label>
+      {files && files.length > 0 && (
+        <p className="text-xs text-muted">{files.length} archivo(s) seleccionado(s)</p>
+      )}
       {error && <p className="text-sm text-red-600">{error}</p>}
       <button type="submit" disabled={saving} className="rounded-lg bg-secondary text-surface px-4 py-2 font-medium disabled:opacity-60">
         {saving ? 'Guardando…' : 'Guardar recuerdo'}
