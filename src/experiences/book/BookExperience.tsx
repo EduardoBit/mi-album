@@ -7,11 +7,23 @@ import { BookIndex } from '@/experiences/book/components/BookIndex';
 import { BookProgress } from '@/experiences/book/components/BookProgress';
 import { BookLightbox } from '@/experiences/book/components/BookLightbox';
 import { CoverPage } from '@/experiences/book/pages/CoverPage';
+import { DedicationPage } from '@/experiences/book/pages/DedicationPage';
+import { BeginningPage } from '@/experiences/book/pages/BeginningPage';
+import { MomentsPage } from '@/experiences/book/pages/MomentsPage';
+import { BookTimelinePage } from '@/experiences/book/pages/BookTimelinePage';
+import { BookDatesPage } from '@/experiences/book/pages/BookDatesPage';
 import { BookEmptyState } from '@/experiences/book/components/BookEmptyState';
 
 function SectionPage({ section }: { section: string }) {
-  if (section === 'cover') return <CoverPage />;
-  return <BookEmptyState message="Esta sección estará disponible pronto." />;
+  switch (section) {
+    case 'cover': return <CoverPage />;
+    case 'dedication': return <DedicationPage />;
+    case 'beginning': return <BeginningPage />;
+    case 'moments': return <MomentsPage />;
+    case 'timeline': return <BookTimelinePage />;
+    case 'dates': return <BookDatesPage />;
+    default: return <BookEmptyState message="Esta sección estará disponible pronto." />;
+  }
 }
 
 export function BookExperience() {
