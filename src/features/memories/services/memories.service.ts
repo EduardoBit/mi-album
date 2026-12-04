@@ -7,7 +7,6 @@ export async function getMemories(coupleId: string): Promise<Memory[]> {
     .from('memories')
     .select('*')
     .eq('couple_id', coupleId)
-    .is('deleted_at', null)
     .order('memory_date', { ascending: false });
   if (error) throw error;
   return (data ?? []) as Memory[];
