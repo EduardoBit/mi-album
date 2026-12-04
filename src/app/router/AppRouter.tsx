@@ -9,6 +9,7 @@ import { HomePage } from '@/features/home/pages/HomePage';
 import { SettingsPage } from '@/features/home/pages/SettingsPage';
 import { ChaptersPage } from '@/features/chapters/pages/ChaptersPage';
 import { ChapterDetailPage } from '@/features/chapters/pages/ChapterDetailPage';
+import { MemoriesPage } from '@/features/memories/pages/MemoriesPage';
 
 function ComingSoon({ title }: { title: string }) {
   return (
@@ -31,7 +32,7 @@ export function AppRouter() {
             <Route path="/app" element={<HomePage />} />
             <Route path="/app/story" element={<ChaptersPage />} />
             <Route path="/app/story/:id" element={<ChapterDetailPage />} />
-            <Route path="/app/gallery" element={<ComingSoon title="Galería" />} />
+            <Route path="/app/gallery" element={<MemoriesPage />} />
             <Route path="/app/timeline" element={<ComingSoon title="Línea de tiempo" />} />
             <Route path="/app/dates" element={<ComingSoon title="Fechas especiales" />} />
             <Route path="/app/letters" element={<ComingSoon title="Cartas" />} />
