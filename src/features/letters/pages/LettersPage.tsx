@@ -76,9 +76,9 @@ export function LettersPage() {
                   </button>
                 </div>
                 <p className="text-xs text-muted">{l.category ?? 'Sin categoría'}{l.locked ? ' · Bloqueada' : ''}</p>
-                {l.locked ? (
-                  <p className="text-sm text-muted italic">Disponible el {l.available_at}</p>
-                ) : (
+            {l.locked ? (
+              <p className="text-sm text-muted italic">Disponible el {new Date(l.available_at!).toLocaleString()}</p>
+            ) : (
                   <p className="text-sm text-secondary line-clamp-3">{l.content}</p>
                 )}
                 <div className="flex gap-3">

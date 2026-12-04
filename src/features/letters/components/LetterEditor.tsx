@@ -10,7 +10,12 @@ export function LetterEditor({ initial, onSubmit, onCancel }: {
   const [title, setTitle] = useState(initial?.title ?? '');
   const [content, setContent] = useState(initial?.content ?? '');
   const [category, setCategory] = useState(initial?.category ?? 'LOVE');
-  const [availableAt, setAvailableAt] = useState(initial?.available_at?.slice(0, 16) ?? '');
+  const [availableAt, setAvailableAt] = useState(() => {
+    if (!initial?.available_at) return '';
+    const d = new Date(initial.available_at);
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  });
 
   return (
     <div className="space-y-3">
