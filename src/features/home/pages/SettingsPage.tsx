@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useHomeData } from '@/features/home/hooks/useHomeData';
 import { getSupabaseClient } from '@/lib/supabase/client';
 import { PageContainer } from '@/components/layout/PageContainer';
@@ -6,19 +6,28 @@ import { PageContainer } from '@/components/layout/PageContainer';
 export function SettingsPage() {
   const { data, refetch } = useHomeData();
   const member = data as { couple_id: string; couples: { name: string; dedication: string | null; relationship_start: string | null } } | null;
-  const [name, setName] = useState(member?.couples?.name ?? '');
-  const [dedication, setDedication] = useState(member?.couples?.dedication ?? '');
-  const [start, setStart] = useState(member?.couples?.relationship_start ?? '');
+  const [name, setName] = useState('');
+  const [dedication, setDedication] = useState('');
+  const [start, setStart] = useState('');
   const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (member?.couples) {
+      setName(member.couples.name ?? '');
+      setDedication(member.couples.dedication ?? '');
+      setStart(member.couples.relationship_start ?? '');
+    }
+  }, [member?.couple_id]);
 
   const handleSave = async () => {
     if (!member?.couple_id) return;
     setSaving(true);
     const supabase = getSupabaseClient();
-    await supabase
+    const { error } = await supabase
       .from('couples')
       .update({ name, dedication, relationship_start: start || null })
       .eq('id', member.couple_id);
+    if (error) console.error(error);
     await refetch();
     setSaving(false);
   };
