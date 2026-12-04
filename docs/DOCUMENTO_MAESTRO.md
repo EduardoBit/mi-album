@@ -238,6 +238,144 @@ Desarrollar una aplicación web responsive, segura y escalable que permita a dos
 
 ---
 
+# ACTUALIZACIÓN: MODO LIBRO (v1.2)
+
+## A. Concepto de diseño
+
+**Our Little Universe — Modo Libro** es una experiencia interactiva que simula un libro fotográfico editorial. No muestra datos en tarjetas, sino que permite recorrer la historia como si se leyera un libro creado por ambos.
+
+Principio: cada página debe sentirse como un recuerdo, no como una pantalla de administración.
+
+Dirección visual:
+- Papel y textura: crema, marfil, grano sutil.
+- Fotografía: cálidas, analógicas, B/N, composiciones espontáneas.
+- Tipografía: serif elegante para títulos/textos íntimos; sans-serif para controles.
+- Detalles: notas manuscritas, fechas, dibujos, cintas, fotos superpuestas.
+
+Paleta:
+| Elemento | Color |
+| :--- | :--- |
+| Fondo exterior | `#E8E1D6` |
+| Papel principal | `#F8F4EC` |
+| Papel secundario | `#EFE8DC` |
+| Texto principal | `#302A26` |
+| Texto secundario | `#8A7C70` |
+| Acento romántico | `#A66B67` |
+| Detalles dorados | `#B69A72` |
+
+## B. Estructura del libro (11 secciones)
+
+01. Nuestra historia — portada con foto principal, título, fecha de inicio.
+02. Para nosotros — dedicatoria central.
+03. Así empezó todo — cómo se conocieron, primeros recuerdos.
+04. Los protagonistas — dos perfiles, biografías.
+05. Nuestra línea del tiempo — hitos y aniversarios.
+06. Pequeños momentos — galería, anécdotas, videos, notas de voz.
+07. Lugares que vivimos — viajes, destinos, historias.
+08. Cartas para nosotros — cartas privadas, mensajes.
+09. Nuestra banda sonora — canciones importantes.
+10. Lo que nos espera — sueños y planes pendientes.
+11. Continuará... — foto final, resumen, mensaje de cierre.
+
+## C. Navegación
+
+- Escritorio: libro abierto (doble página), lomo central, sombras, flechas laterales, índice desplegable, progreso, lightbox.
+- Móvil: una página por pantalla, swipe horizontal, flechas discretas, índice accesible.
+
+Animaciones con Motion (transición editorial fluida; flip realista solo si aporta valor).
+
+## D. Arquitectura: dos experiencias, una fuente de datos
+
+- Modo Libro: leer, explorar, recordar.
+- Espacio personal: crear, editar, organizar.
+- Misma fuente: Supabase (PostgreSQL, Storage, Auth + RLS).
+- No duplicar tablas (`book_memories`, etc.). El libro consume los mismos datos.
+
+Estructura frontend:
+```
+src/
+├── features/          # lógica de negocio
+├── experiences/
+│   ├── book/          # presentación editorial
+│   │   ├── components/
+│   │   ├── pages/
+│   │   ├── layouts/
+│   │   ├── hooks/
+│   │   └── services/
+│   └── personal-space/
+└── shared/
+```
+
+## E. Roadmap actualizado
+
+Sprints 0–4 se conservan sin cambios.
+
+| Sprint | Nombre | Cambio |
+| :--- | :--- | :--- |
+| 0 | Preparación del proyecto | Sin cambios |
+| 1 | Autenticación y privacidad | Sin cambios |
+| 2 | Portada y navegación | Sin cambios |
+| 3 | Capítulos y estructura narrativa | Sin cambios |
+| 4 | Recuerdos, fotografías y galería | Sin cambios |
+| 5 | Línea de tiempo, fechas y base editorial | Se amplía |
+| 5.5 | Integración del Modo Libro | Nuevo hito |
+| 6 | Cartas y música | Añade páginas editoriales |
+| 7 | Viajes y Bucket List | Añade páginas editoriales |
+| 8 | Multimedia y experiencias especiales | Añade experiencias al libro |
+| 9 | Conservación, seguridad y lanzamiento | Audita ambas experiencias |
+
+### Sprint 5 ampliado
+Funcionalidad original se conserva (timeline, special_dates, calendario, contadores, próximos eventos en portada). Se añade:
+- Módulo `experiences/book/` con componentes base: BookShell, BookSpread, BookPage, BookNavigation, BookIndex, BookProgress, BookCover, BookLightbox.
+- Navegación responsive (escritorio doble página, móvil página individual).
+- Tokens visuales editoriales.
+- Primeras páginas conectadas a datos reales: Nuestra historia, Dedicatoria, Así empezó todo, Los protagonistas, Nuestra línea del tiempo, Pequeños momentos, Fechas importantes.
+
+### Sprint 5.5 — Integración del Modo Libro
+Objetivo: validar la experiencia completa antes de ampliar las 11 secciones.
+Alcance: portada real, dedicatoria editable, "Así empezó todo", "Pequeños momentos", línea del tiempo, calendario, índice y navegación, responsive, transiciones con Motion.
+Criterio de cierre: ambos usuarios entran al libro, lo navegan y visualizan información real de Supabase.
+
+### Sprint 6 ampliado
+Añade páginas editoriales: Cartas para nosotros (sobres animados, vista de lectura), Nuestra banda sonora (canciones agrupadas, canción destacada, enlaces externos).
+
+### Sprint 7 ampliado
+Añade páginas editoriales: Lugares que vivimos (composición por viaje, collage, recuerdos vinculados, mapa opcional), Lo que nos espera (bucket list agrupada, completados, fotos asociadas).
+
+### Sprint 8 ampliado
+Videos (foto de portada con reproducción al abrir), notas de voz (reproductores integrados), frasco de recuerdos (elemento interactivo), un día como hoy (página especial), cápsulas del tiempo (sobres bloqueados), resumen anual (revista editorial).
+
+### Sprint 9 ampliado
+Controles adicionales del libro: nunca expone datos de otro álbum, fotos privadas con URLs firmadas, cartas programadas no se revelan anticipadamente, enlaces externos seguros, imágenes progresivas, responsive, exportación incluye datos para reconstruir la experiencia editorial.
+
+## F. Reglas nuevas permanentes
+
+1. Una sola fuente de datos: el Modo Libro y el Espacio personal consumen los mismos datos de Supabase.
+2. Sin duplicación: no crear tablas para almacenar nuevamente recuerdos, fotos, cartas o viajes solo por mostrarlos en el libro.
+3. Separación de responsabilidades: las funcionalidades de negocio no dependen de los componentes visuales del libro.
+4. Diseño editorial consistente: cada página mantiene la identidad visual con composición propia.
+5. Responsive desde el inicio.
+6. Datos reales: no usar contenido de demostración en páginas terminadas.
+7. Privacidad: todas las páginas respetan RLS y restricciones existentes.
+8. Personalización progresiva: inicialmente portada, dedicatoria y contenido; editor avanzado fuera del MVP.
+
+## G. Dependencias actualizadas
+
+```
+Sprint 0 → Sprint 1 → Sprint 2 → Sprint 3 → Sprint 4 → Sprint 5 → Sprint 5.5 → Sprint 6 → Sprint 7 → Sprint 8 → Sprint 9
+```
+
+## H. Próximo paso
+
+Antes de construir las 11 páginas, cerrar Sprint 5 con sus funcionalidades originales y añadir tres tareas de preparación:
+1. Definir el diseño visual definitivo del libro.
+2. Definir el contrato de datos que necesita cada página.
+3. Definir cómo convivirán las rutas del libro y las del Espacio personal.
+
+También comprobar que capítulos, recuerdos, imágenes y consultas funcionan realmente antes de integrar el libro.
+
+---
+
 # GUÍA DE EJECUCIÓN — SPRINTS 0 AL 9
 
 > React + TypeScript + Supabase · Versión 1.1
