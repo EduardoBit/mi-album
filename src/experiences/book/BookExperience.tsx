@@ -14,6 +14,8 @@ import { BookTimelinePage } from '@/experiences/book/pages/BookTimelinePage';
 import { BookDatesPage } from '@/experiences/book/pages/BookDatesPage';
 import { BookLettersPage } from '@/experiences/book/pages/BookLettersPage';
 import { BookMusicPage } from '@/experiences/book/pages/BookMusicPage';
+import { BookTripsPage } from '@/experiences/book/pages/BookTripsPage';
+import { BookBucketListPage } from '@/experiences/book/pages/BookBucketListPage';
 import { BookEmptyState } from '@/experiences/book/components/BookEmptyState';
 
 function SectionPage({ section }: { section: string }) {
@@ -24,8 +26,10 @@ function SectionPage({ section }: { section: string }) {
     case 'moments': return <MomentsPage />;
     case 'timeline': return <BookTimelinePage />;
     case 'dates': return <BookDatesPage />;
+    case 'trips': return <BookTripsPage />;
     case 'letters': return <BookLettersPage />;
     case 'music': return <BookMusicPage />;
+    case 'bucket-list': return <BookBucketListPage />;
     default: return <BookEmptyState message="Esta sección estará disponible pronto." />;
   }
 }
