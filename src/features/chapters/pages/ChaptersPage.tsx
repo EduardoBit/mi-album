@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useChapters } from '@/features/chapters/hooks/useChapters';
 import { countMemoriesByChapter } from '@/features/chapters/services/chapters.service';
 import { getSupabaseClient } from '@/lib/supabase/client';
@@ -20,9 +20,20 @@ export function ChaptersPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editTitle, setEditTitle] = useState('');
   const [editDescription, setEditDescription] = useState('');
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [memoryCount, setMemoryCount] = useState<number | null>(null);
+  const [memoryCounts, setMemoryCounts] = useState<Record<string, number>>({});
   const [reassignTo, setReassignTo] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!chapters) return;
+    chapters.forEach(async (ch) => {
+      const c = await countMemoriesByChapter(ch.id);
+      setMemoryCounts((prev) => ({ ...prev, [ch.id]: c }));
+    });
+  }, [chapters]);
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -31,10 +42,14 @@ export function ChaptersPage() {
       couple_id: coupleId,
       title: title.trim(),
       description: description.trim() || null,
+      start_date: startDate || null,
+      end_date: endDate || null,
       position: chapters?.length ?? 0,
     });
     setTitle('');
     setDescription('');
+    setStartDate('');
+    setEndDate('');
   };
 
   const handleTemplate = async () => {
@@ -113,6 +128,10 @@ export function ChaptersPage() {
           placeholder="Descripción (opcional)"
           className="w-full rounded-lg border border-primary/60 px-3 py-2 bg-background"
         />
+        <div className="flex gap-2">
+          <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="flex-1 rounded-lg border border-primary/60 px-3 py-2 bg-background" />
+          <input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} className="flex-1 rounded-lg border border-primary/60 px-3 py-2 bg-background" />
+        </div>
         <button type="submit" className="rounded-lg bg-secondary text-surface px-4 py-2 font-medium">
           Crear capítulo
         </button>
@@ -141,7 +160,10 @@ export function ChaptersPage() {
             ) : (
               <>
                 <div className="flex items-start justify-between gap-2">
-                  <h2 className="font-display text-lg font-semibold text-text">{ch.title}</h2>
+                  <div>
+                    <p className="text-xs text-muted uppercase tracking-wide mb-1">Capítulo {idx + 1}</p>
+                    <h2 className="font-display text-lg font-semibold text-text">{ch.title}</h2>
+                  </div>
                   <div className="flex gap-1">
                     <button onClick={() => moveChapter(idx, -1)} className="text-xs text-muted hover:text-text" disabled={idx === 0}>↑</button>
                     <button onClick={() => moveChapter(idx, 1)} className="text-xs text-muted hover:text-text" disabled={idx === (chapters?.length ?? 0) - 1}>↓</button>
@@ -150,6 +172,12 @@ export function ChaptersPage() {
                   </div>
                 </div>
                 {ch.description && <p className="text-sm text-secondary">{ch.description}</p>}
+                {(ch.start_date || ch.end_date) && (
+                  <p className="text-xs text-muted">
+                    {ch.start_date ?? ''}{ch.start_date && ch.end_date ? ' — ' : ''}{ch.end_date ?? ''}
+                  </p>
+                )}
+                <p className="text-xs text-muted">{memoryCounts[ch.id] ?? 0} recuerdo(s)</p>
               </>
             )}
           </div>
