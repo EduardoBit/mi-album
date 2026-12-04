@@ -11,11 +11,13 @@ export function MemoriesPage() {
   const [showDeleted, setShowDeleted] = useState(false);
   const [mediaUrls, setMediaUrls] = useState<Record<string, string>>({});
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editTitle, setEditTitle] = useState('');
   const [editDescription, setEditDescription] = useState('');
 
   useEffect(() => {
+    setMediaUrls({});
     if (!memories) return;
     memories.forEach(async (m) => {
       const media = await getMediaByMemory(m.id);
@@ -24,7 +26,11 @@ export function MemoriesPage() {
         setMediaUrls((prev) => ({ ...prev, [m.id]: url }));
       }
     });
-  }, [memories]);
+  }, [memories, reloadKey]);
+
+  // ...
+  // in JSX:
+  // <MemoryForm onDone={() => { setShowForm(false); setReloadKey((k) => k + 1); }} />
 
   const visible = memories?.filter((m) => (showDeleted ? !!m.deleted_at : !m.deleted_at)) ?? [];
 
@@ -44,7 +50,7 @@ export function MemoriesPage() {
 
       {showForm && (
         <div className="mb-8 rounded-2xl bg-surface border border-primary/50 p-6">
-          <MemoryForm onDone={() => setShowForm(false)} />
+          <MemoryForm onDone={() => { setShowForm(false); setReloadKey((k) => k + 1); }} />
         </div>
       )}
 
