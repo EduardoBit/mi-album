@@ -12,6 +12,8 @@ import { ChapterDetailPage } from '@/features/chapters/pages/ChapterDetailPage';
 import { MemoriesPage } from '@/features/memories/pages/MemoriesPage';
 import { TimelinePage } from '@/features/timeline/pages/TimelinePage';
 import { SpecialDatesPage } from '@/features/dates/pages/SpecialDatesPage';
+import { LettersPage } from '@/features/letters/pages/LettersPage';
+import { MusicPage } from '@/features/music/pages/MusicPage';
 import { BookExperience } from '@/experiences/book/BookExperience';
 
 function ComingSoon({ title }: { title: string }) {
@@ -39,8 +41,8 @@ export function AppRouter() {
             <Route path="/app/gallery" element={<MemoriesPage />} />
             <Route path="/app/timeline" element={<TimelinePage />} />
             <Route path="/app/dates" element={<SpecialDatesPage />} />
-            <Route path="/app/letters" element={<ComingSoon title="Cartas" />} />
-            <Route path="/app/music" element={<ComingSoon title="Música" />} />
+            <Route path="/app/letters" element={<LettersPage />} />
+            <Route path="/app/music" element={<MusicPage />} />
             <Route path="/app/trips" element={<ComingSoon title="Viajes" />} />
             <Route path="/app/bucket-list" element={<ComingSoon title="Nuestro futuro" />} />
             <Route path="/app/settings" element={<SettingsPage />} />
