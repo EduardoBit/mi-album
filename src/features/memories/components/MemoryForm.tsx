@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useMemories } from '@/features/memories/hooks/useMemories';
 import { useChapters } from '@/features/chapters/hooks/useChapters';
 import { useAuth } from '@/features/auth/hooks/useAuth';
@@ -9,6 +10,7 @@ export function MemoryForm({ onDone }: { onDone?: () => void }) {
   const { coupleId, create } = useMemories();
   const { data: chapters } = useChapters();
   const { user } = useAuth();
+  const queryClient = useQueryClient();
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [memoryDate, setMemoryDate] = useState('');
@@ -39,10 +41,11 @@ export function MemoryForm({ onDone }: { onDone?: () => void }) {
         created_by: user.id,
       });
       if (files) {
-        for (const file of Array.from(files)) {
+        for (const file of Array.from(files as unknown as File[])) {
           await uploadMedia({ coupleId, memoryId: memory.id, file, userId: user.id });
         }
       }
+      await queryClient.invalidateQueries({ queryKey: ['memories'] });
       setTitle('');
       setDescription('');
       setMemoryDate('');
