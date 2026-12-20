@@ -21,7 +21,7 @@ export function InvitePage() {
         await acceptInvitation(token);
         if (!cancelled) {
           setStatus('Invitación aceptada. Redirigiendo…');
-          navigate('/app');
+          navigate('/app/book');
         }
       } catch (err) {
         if (!cancelled) setError(err instanceof Error ? err.message : 'Error al aceptar invitación');

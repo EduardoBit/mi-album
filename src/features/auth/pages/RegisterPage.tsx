@@ -18,7 +18,7 @@ export function RegisterPage() {
       const { user } = await signUp(email, password);
       if (!user) throw new Error('No se pudo crear la cuenta.');
       await createCouple(coupleName || 'Nuestro Universo', user.id);
-      navigate('/app');
+      navigate('/app/book');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error al registrarse');
     } finally {
