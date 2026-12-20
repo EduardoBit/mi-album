@@ -143,6 +143,7 @@ export function ChaptersPage() {
   }, [chapters, coverUrls]);
 
   const openCreateModal = () => {
+    if (coverUrl?.startsWith('blob:')) URL.revokeObjectURL(coverUrl);
     setFormTitle(''); setFormDescription(''); setFormHis(''); setFormHer(''); setFormQuote('');
     setFormStart(''); setFormEnd('');
     setCoverFile(null); setCoverUrl(null);
@@ -169,6 +170,7 @@ export function ChaptersPage() {
   };
 
   const closeModal = () => {
+    if (coverUrl?.startsWith('blob:')) URL.revokeObjectURL(coverUrl);
     setOpenCreate(false);
     setOpenEdit(false);
     setEditingId(null);
@@ -202,6 +204,8 @@ export function ChaptersPage() {
           newMediaId: asset.id,
           previousMediaId: null,
         });
+        const signedUrl = await getSignedUrl(asset.storage_path);
+        setCoverUrls((prev) => ({ ...prev, [chapter.id]: signedUrl }));
         toast.success('Fotografía de portada guardada');
       } catch (err) {
         toast.error(err instanceof Error ? err.message : 'No se pudo guardar la portada');
@@ -238,6 +242,8 @@ export function ChaptersPage() {
           newMediaId: asset.id,
           previousMediaId: previousCover,
         });
+        const signedUrl = await getSignedUrl(asset.storage_path);
+        setCoverUrls((prev) => ({ ...prev, [editingId]: signedUrl }));
         toast.success('Fotografía de portada actualizada');
       } catch (err) {
         toast.error(err instanceof Error ? err.message : 'No se pudo guardar la portada');
@@ -249,8 +255,19 @@ export function ChaptersPage() {
   };
 
   const handleRemoveCover = () => {
+    if (coverUrl?.startsWith('blob:')) URL.revokeObjectURL(coverUrl);
     setCoverFile(null);
     setCoverUrl(null);
+  };
+
+  const handleSelectCover = (file: File | null) => {
+    if (coverUrl?.startsWith('blob:')) URL.revokeObjectURL(coverUrl);
+    setCoverFile(file);
+    if (file) {
+      setCoverUrl(URL.createObjectURL(file));
+    } else {
+      setCoverUrl(null);
+    }
   };
 
   const handleDeleteClick = async (id: string) => {
@@ -448,7 +465,7 @@ export function ChaptersPage() {
                 <CoverPreview
                   coverUrl={coverUrl}
                   onRemove={handleRemoveCover}
-                  onSelect={setCoverFile}
+                  onSelect={handleSelectCover}
                   uploading={coverUploading}
                   file={coverFile}
                   fileInputRef={fileInputRef}
