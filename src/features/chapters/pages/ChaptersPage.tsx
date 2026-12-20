@@ -19,15 +19,14 @@ function formatDateES(value: string): string {
   }
 }
 
-function CoverPreview({ coverUrl, onRemove, onSelect, uploading, file }: {
+function CoverPreview({ coverUrl, onRemove, onSelect, uploading, file, fileInputRef }: {
   coverUrl: string | null;
   onRemove: () => void;
-  onSelect: (file: File) => void;
+  onSelect: (file: File | null) => void;
   uploading: boolean;
   file: File | null;
+  fileInputRef: React.RefObject<HTMLInputElement | null>;
 }) {
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
-
   const handleSelectFile = (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0] ?? null;
     if (!f) return;
@@ -73,7 +72,7 @@ function CoverPreview({ coverUrl, onRemove, onSelect, uploading, file }: {
       </label>
       {file && (
         <button
-          onClick={() => { fileInputRef.current!.value = ''; onSelect(null as unknown as File); }}
+          onClick={() => { fileInputRef.current!.value = ''; onSelect(null); }}
           disabled={uploading}
           className="rounded-lg border border-primary/60 py-2 px-3 text-sm font-medium disabled:opacity-60"
         >
@@ -116,6 +115,9 @@ export function ChaptersPage() {
 
   // Cover URLs per chapter (resolved lazily)
   const [coverUrls, setCoverUrls] = useState<Record<string, string>>({});
+
+  // Refs (must be at top level, unconditional)
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!chapters) return;
@@ -243,16 +245,9 @@ export function ChaptersPage() {
     closeModal();
   };
 
-  const handleSelectCover = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0] ?? null;
-    if (!file) return;
-    if (!COVER_MIME.includes(file.type)) { toast.error('Formato no permitido. Usa JPG, PNG o WebP.'); return; }
-    if (file.size > MAX_COVER_SIZE) { toast.error('La imagen supera los 15 MB.'); return; }
-    setCoverFile(file);
-  };
-
   const handleRemoveCover = () => {
     setCoverFile(null);
+    setCoverUrl(null);
   };
 
   const handleDeleteClick = async (id: string) => {
@@ -451,15 +446,7 @@ export function ChaptersPage() {
                   onSelect={setCoverFile}
                   uploading={coverUploading}
                   file={coverFile}
-                />
-                <input
-                  ref={useRef<HTMLInputElement>(null)}
-                  id="chapter-cover-file"
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  onChange={handleSelectCover}
-                  disabled={coverUploading}
-                  className="hidden"
+                  fileInputRef={fileInputRef}
                 />
               </div>
               <div className="flex gap-3 pt-4 border-t border-[#EAE3D8]">
