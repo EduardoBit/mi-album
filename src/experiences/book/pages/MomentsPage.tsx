@@ -367,7 +367,11 @@ export function MomentsPage() {
   const renderDetail = (m: Memory) => {
     const media = mediaByMemory[m.id];
     const images = media?.images ?? [];
-    const mainPhoto = images[photoIndex] ?? images[0] ?? null;
+    const mediaItems: { type: 'image' | 'video'; url: string }[] = [
+      ...images.map((url) => ({ type: 'image' as const, url })),
+      ...(media?.video ? [{ type: 'video' as const, url: media.video }] : []),
+    ];
+    const mainItem = mediaItems[photoIndex] ?? mediaItems[0] ?? null;
     const author = authorOf(m);
     const description = m.description?.trim() || null;
     const longText = (description?.length ?? 0) > 80;
@@ -397,15 +401,21 @@ export function MomentsPage() {
           ))}
         </div>
 
-        {mainPhoto ? (
-          <button
-            type="button"
-            onClick={() => openLightbox(m.id)}
-            aria-label={`Ampliar fotografía de ${m.title}`}
-            className="shrink-0 bg-white p-2.5 pb-6 shadow-[0_8px_20px_rgba(44,37,32,0.12)] w-full max-w-[240px] aspect-[4/5] rotate-1 hover:rotate-0 transition-transform self-center mx-auto overflow-hidden cursor-zoom-in focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B08D57]"
-          >
-            <img src={mainPhoto} alt={m.title} className="block w-full h-full object-cover object-center" />
-          </button>
+        {mainItem ? (
+          <div className="shrink-0 bg-white p-2.5 pb-6 shadow-[0_8px_20px_rgba(44,37,32,0.12)] w-full max-w-[240px] aspect-[4/5] rotate-1 hover:rotate-0 transition-transform self-center mx-auto overflow-hidden">
+            {mainItem.type === 'image' ? (
+              <button
+                type="button"
+                onClick={() => openLightbox(m.id)}
+                aria-label={`Ampliar fotografía de ${m.title}`}
+                className="cursor-zoom-in focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B08D57]"
+              >
+                <img src={mainItem.url} alt={m.title} className="block w-full h-full object-cover object-center" />
+              </button>
+            ) : (
+              <VideoPlayer src={mainItem.url} className="w-full h-full object-cover" />
+            )}
+          </div>
         ) : (
           <div className="shrink-0 w-full max-w-[240px] aspect-[4/5] bg-[#F1EAE0]/70 border border-dashed border-[#B08D57]/50 flex flex-col items-center justify-center gap-1.5 text-[#B08D57] self-center mx-auto px-3 text-center" aria-hidden="true">
             <span className="text-2xl leading-none">✦</span>
@@ -413,25 +423,29 @@ export function MomentsPage() {
           </div>
         )}
 
-        {images.length > 1 && (
+        {mediaItems.length > 1 && (
           <div className="flex flex-col items-center gap-1.5 self-center">
             <div className="flex gap-2">
-              {images.map((url, i) => (
+              {mediaItems.map((item, i) => (
                 <button
-                  key={`${url}-${i}`}
+                  key={i}
                   onClick={() => setPhotoIndex(i)}
-                  className={`w-12 h-12 rounded overflow-hidden border ${i === (images[photoIndex] ? photoIndex : 0) ? 'border-[#B08D57]' : 'border-transparent'}`}
-                  aria-label={`Foto ${i + 1} de ${m.title}`}
+                  className={`w-12 h-12 rounded overflow-hidden border ${i === photoIndex ? 'border-[#B08D57]' : 'border-transparent'}`}
+                  aria-label={`Elemento ${i + 1} de ${mediaItems.length}`}
                 >
-                  <img src={url} alt="" className="w-full h-full object-cover" />
+                  {item.type === 'image' ? (
+                    <img src={item.url} alt="" className="w-full h-full object-cover" />
+                  ) : (
+                    <div className="w-full h-full bg-[#1a1a1a] flex items-center justify-center">
+                      <span className="text-2xl leading-none" aria-hidden="true">▶</span>
+                    </div>
+                  )}
                 </button>
               ))}
             </div>
-            <p className="text-[9px] tracking-[0.2em] uppercase text-[#8A7C70]">{(images[photoIndex] ? photoIndex : 0) + 1} / {images.length}</p>
+            <p className="text-[9px] tracking-[0.2em] uppercase text-[#8A7C70]">{photoIndex + 1} / {mediaItems.length}</p>
           </div>
         )}
-
-        {media?.video && <VideoPlayer src={media.video} />}
         {media?.audio && (
           <div className="rounded-lg border border-[#EAE5DC] bg-white/60 px-3 py-2">
             <AudioPlayer src={media.audio} />
