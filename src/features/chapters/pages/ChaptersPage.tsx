@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { ImagePlus, Plus, Trash2, X, ArrowUp, ArrowDown, Pencil } from 'lucide-react';
 import { toast } from 'sonner';
+import { useLocation } from 'react-router';
 import { useChapters } from '@/features/chapters/hooks/useChapters';
 import { countMemoriesByChapter } from '@/features/chapters/services/chapters.service';
 import type { Chapter } from '@/features/chapters/types/chapter.types';
@@ -89,6 +90,13 @@ export function ChaptersPage() {
   const { data: chapters, coupleId, create, update, remove, reorder } = useChapters();
   const { user } = useAuth();
   const queryClient = useQueryClient();
+  const location = useLocation();
+
+  // Revalida la lista de etapas al cambiar de URL (p. ej. al volver a /app/story?).
+  useEffect(() => {
+    if (!coupleId) return;
+    queryClient.invalidateQueries({ queryKey: ['chapters', coupleId] });
+  }, [coupleId, location.pathname, location.search, queryClient]);
 
   const [openCreate, setOpenCreate] = useState(false);
   const [openEdit, setOpenEdit] = useState(false);
@@ -199,7 +207,7 @@ export function ChaptersPage() {
     queryClient.setQueryData(['chapters', coupleId], (old: Chapter[] | undefined) =>
       old ? [...old, chapter] : [chapter],
     );
-    queryClient.invalidateQueries({ queryKey: ['chapters', coupleId] });
+    await queryClient.refetchQueries({ queryKey: ['chapters', coupleId] });
     if (coverFile && user) {
       setCoverUploading(true);
       try {
@@ -256,7 +264,7 @@ export function ChaptersPage() {
     queryClient.setQueryData(['chapters', coupleId], (old: Chapter[] | undefined) =>
       old?.map((c) => (c.id === editingId ? { ...c, ...updatedChapter } : c)) ?? [],
     );
-    queryClient.invalidateQueries({ queryKey: ['chapters', coupleId] });
+    await queryClient.refetchQueries({ queryKey: ['chapters', coupleId] });
     if (coverFile && user) {
       setCoverUploading(true);
       try {
