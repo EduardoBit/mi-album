@@ -54,7 +54,7 @@ export function YearlySummaryPage() {
   const yearTrips = (trips ?? []).filter((t) => t.start_date && new Date(t.start_date).getFullYear() === year);
   const favorites = yearMemories.filter((m) => m.is_favorite);
 
-  const startStr = (home as { couple?: { relationship_start?: string | null } } | null)?.couple?.relationship_start ?? null;
+  const startStr = (home as { couples?: { relationship_start?: string | null } } | null)?.couples?.relationship_start ?? null;
   const daysTogether = (() => {
     if (!startStr) return 0;
     try {
