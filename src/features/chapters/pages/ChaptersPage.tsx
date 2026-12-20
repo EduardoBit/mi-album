@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { ImagePlus } from 'lucide-react';
 import { toast } from 'sonner';
 import { useChapters } from '@/features/chapters/hooks/useChapters';
-import { countMemoriesByChapter, getMediaByChapter } from '@/features/chapters/services/chapters.service';
+import { countMemoriesByChapter } from '@/features/chapters/services/chapters.service';
 import { getSupabaseClient } from '@/lib/supabase/client';
 import { getSignedUrl, uploadMedia, deleteMediaAsset } from '@/features/memories/services/media.service';
 import { useAuth } from '@/features/auth/hooks/useAuth';
@@ -43,8 +43,6 @@ export function ChaptersPage() {
   const [editCoverPreview, setEditCoverPreview] = useState<string | null>(null);
   const [editCoverUrl, setEditCoverUrl] = useState<string | null>(null);
   const [editCoverUploading, setEditCoverUploading] = useState(false);
-  const [editCoverFromMemoryId, setEditCoverFromMemoryId] = useState<string | null>(null);
-  const [editCoverMedia, setEditCoverMedia] = useState<{ id: string; storage_path: string; memory_id: string }[] | null>(null);
   const editFileInputRef = useRef<HTMLInputElement | null>(null);
 
   // Portada de etapa (creación)
@@ -63,8 +61,6 @@ export function ChaptersPage() {
 
   useEffect(() => {
     setEditCoverUrl(null);
-    setEditCoverFromMemoryId(null);
-    setEditCoverMedia(null);
     if (!editingId || !chapters) return;
     const ch = chapters.find((c) => c.id === editingId);
     if (ch?.cover_media_id) {
@@ -82,35 +78,7 @@ export function ChaptersPage() {
       })();
       return () => { /* noop */ };
     }
-    void loadChapterMedia(editingId);
   }, [editingId, chapters]);
-
-  async function loadChapterMedia(chapterId: string) {
-    const media = await getMediaByChapter(chapterId);
-    setEditCoverMedia(media);
-  }
-
-  const handlePickMemoryCover = (mediaId: string) => {
-    setEditCoverFromMemoryId(mediaId);
-    setEditCoverFile(null);
-    setEditCoverPreview(null);
-  };
-
-  const handleSaveEditCoverFromMemory = async () => {
-    if (!editingId || !editCoverFromMemoryId) return;
-    setEditCoverUploading(true);
-    try {
-      await update.mutateAsync({ id: editingId, input: { cover_media_id: editCoverFromMemoryId } });
-      setEditCoverUrl(null);
-      setEditCoverFromMemoryId(null);
-      setEditCoverMedia(null);
-      toast.success('Portada elegida de los recuerdos de esta etapa');
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'No se pudo asignar la portada');
-    } finally {
-      setEditCoverUploading(false);
-    }
-  };
 
   useEffect(() => {
     if (!editCoverFile) { setEditCoverPreview(null); return; }
