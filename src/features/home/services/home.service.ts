@@ -23,6 +23,7 @@ export type HomeData = {
     id: string;
     title: string;
     target_date: string | null;
+    coverUrl: string | null;
   } | null;
 };
 
@@ -52,6 +53,62 @@ async function resolveMemoryCoverUrls(
     enriched.push({ ...mem, coverUrl: url });
   }
   return enriched;
+}
+
+async function resolveDreamCoverUrl(
+  dream: { memory_id: string | null; trip_id: string | null; inspiration_image_url: string | null },
+): Promise<string | null> {
+  // 1. Imagen propia del sueño
+  if (dream.inspiration_image_url) return dream.inspiration_image_url;
+
+  const supabase = getSupabaseClient();
+
+  // 2. Imagen del recuerdo enlazado (primera foto de media_assets)
+  if (dream.memory_id) {
+    const { data: media } = await supabase
+      .from('media_assets')
+      .select('storage_path')
+      .eq('memory_id', dream.memory_id)
+      .eq('media_type', 'IMAGE')
+      .order('position', { ascending: true })
+      .limit(1)
+      .maybeSingle();
+    if (media?.storage_path) {
+      return await getSignedUrl(media.storage_path).catch(() => null);
+    }
+  }
+
+  // 3. Imagen del viaje enlazado (cover_media_id del viaje o primera foto)
+  if (dream.trip_id) {
+    const { data: trip } = await supabase
+      .from('trips')
+      .select('cover_media_id')
+      .eq('id', dream.trip_id)
+      .maybeSingle();
+    if (trip?.cover_media_id) {
+      const { data: media } = await supabase
+        .from('media_assets')
+        .select('storage_path')
+        .eq('id', trip.cover_media_id)
+        .maybeSingle();
+      if (media?.storage_path) {
+        return await getSignedUrl(media.storage_path).catch(() => null);
+      }
+    }
+    const { data: media } = await supabase
+      .from('media_assets')
+      .select('storage_path')
+      .eq('trip_id', dream.trip_id)
+      .eq('media_type', 'IMAGE')
+      .order('position', { ascending: true })
+      .limit(1)
+      .maybeSingle();
+    if (media?.storage_path) {
+      return await getSignedUrl(media.storage_path).catch(() => null);
+    }
+  }
+
+  return null;
 }
 
 export async function getHomeData(): Promise<HomeData | null> {
@@ -94,7 +151,8 @@ export async function getHomeData(): Promise<HomeData | null> {
     const dreams = await getBucketItems(coupleId);
     const pending = dreams.find((d) => !d.completed && d.status !== 'completed');
     if (pending) {
-      nextDream = { id: pending.id, title: pending.title, target_date: pending.target_date };
+      const coverUrl = await resolveDreamCoverUrl(pending).catch(() => null);
+      nextDream = { id: pending.id, title: pending.title, target_date: pending.target_date, coverUrl };
     }
   } catch {
     nextDream = null;

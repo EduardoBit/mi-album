@@ -267,7 +267,17 @@ export function HomePage() {
         {/* Próxima meta o cápsula */}
         <div className="bg-[#FAF7F2] border border-[#EAE3D8] rounded-2xl p-5 md:p-6 flex items-center gap-4 md:gap-6 overflow-hidden">
           <div className="flex-shrink-0 w-20 h-20 md:w-24 md:h-24 rounded-xl bg-[#F7F1E9] border border-[#B08D57]/40 flex items-center justify-center">
-            <Sparkles className="w-8 h-8 md:w-10 md:h-10 text-[#B08D57]" />
+            {nextDream?.coverUrl ? (
+              <img
+                src={nextDream.coverUrl}
+                alt=""
+                className="w-full h-full object-cover rounded-lg"
+                loading="lazy"
+                decoding="async"
+              />
+            ) : (
+              <Sparkles className="w-8 h-8 md:w-10 md:h-10 text-[#B08D57]" />
+            )}
           </div>
           <div className="flex-1 min-w-0">
             <p className="text-[10px] tracking-[0.2em] uppercase text-[#B08D57] font-medium">Próximo sueño</p>
