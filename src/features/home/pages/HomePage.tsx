@@ -182,7 +182,7 @@ export function HomePage() {
                 Abrir nuestro libro <ChevronRight className="w-3.5 h-3.5" />
               </Link>
               <Link
-                to="/app/memories"
+                to="/app/gallery"
                 className="inline-flex items-center gap-2 rounded-full border border-[#EAE3D8] bg-white text-[#3D352E] px-5 py-2.5 text-sm font-medium hover:bg-[#F7F1E9] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B08D57]"
               >
                 <Plus className="w-4 h-4" aria-hidden="true" />
