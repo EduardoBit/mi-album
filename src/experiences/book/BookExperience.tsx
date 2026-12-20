@@ -22,7 +22,6 @@ import { BookLettersPage } from '@/experiences/book/pages/BookLettersPage';
 import { BookMusicPage } from '@/experiences/book/pages/BookMusicPage';
 import { BookTripsPage } from '@/experiences/book/pages/BookTripsPage';
 import { BookBucketListPage } from '@/experiences/book/pages/BookBucketListPage';
-import { BookVideoTestPage } from '@/experiences/book/pages/BookVideoTestPage';
 import { BookEmptyState } from '@/experiences/book/components/BookEmptyState';
 import { BookColophon } from '@/experiences/book/components/BookColophon';
 import { BookBackdrop } from '@/experiences/book/components/BookBackdrop';
@@ -69,7 +68,6 @@ function SectionPage({ section, onRestart }: { section: string; onRestart: () =>
     case 'timeline': return <BookTimelinePage />;
     case 'music': return <BookMusicPage />;
     case 'bucket-list': return <BookBucketListPage />;
-    case 'video-test': return <BookVideoTestPage />;
     case 'closing': return <ClosingLeftPage onRestart={onRestart} />;
     default: return <BookEmptyState message="Esta sección estará disponible pronto." />;
   }

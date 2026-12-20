@@ -8,7 +8,6 @@ export type BookSection =
   | 'letters'
   | 'music'
   | 'bucket-list'
-  | 'video-test'
   | 'closing';
 
 export const BOOK_SECTIONS: { key: BookSection; label: string }[] = [
@@ -21,6 +20,5 @@ export const BOOK_SECTIONS: { key: BookSection; label: string }[] = [
   { key: 'letters', label: 'Cartas para nosotros' },
   { key: 'music', label: 'Nuestra banda sonora' },
   { key: 'bucket-list', label: 'Lo que nos espera' },
-  { key: 'video-test', label: 'Prueba de video' },
   { key: 'closing', label: 'Continuará...' },
 ];
