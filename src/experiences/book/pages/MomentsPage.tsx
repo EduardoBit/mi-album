@@ -413,7 +413,11 @@ export function MomentsPage() {
                 <img src={mainItem.url} alt={m.title} className="block w-full h-full object-cover object-center" />
               </button>
             ) : (
-              <VideoPlayer src={mainItem.url} className="h-full rounded-none object-cover" />
+              <VideoPlayer
+                src={mainItem.url}
+                poster={images[0] ?? undefined}
+                className="h-full rounded-none object-cover"
+              />
             )}
           </div>
         ) : (
