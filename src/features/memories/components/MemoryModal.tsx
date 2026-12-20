@@ -1,12 +1,19 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { toast } from 'sonner';
 import { useQueryClient } from '@tanstack/react-query';
 import { useMemories } from '@/features/memories/hooks/useMemories';
 import { useChapters } from '@/features/chapters/hooks/useChapters';
 import { useAuth } from '@/features/auth/hooks/useAuth';
-import { uploadMedia } from '@/features/memories/services/media.service';
+import { getSupabaseClient } from '@/lib/supabase/client';
+import { uploadMedia, getSignedUrl } from '@/features/memories/services/media.service';
+import {
+  associateMediaToMemory,
+  disassociateMediaFromMemory,
+  getMediaByMemory,
+} from '@/features/memories/services/memories.service';
 import { validateFiles } from '@/features/memories/schemas/memory.schema';
 import { MEMORY_CATEGORY_LABELS, MOMENT_TYPE_LABELS, type MemoryCategory, type MomentType } from '@/features/memories/types/memory.types';
+import { X, Check, Folder } from 'lucide-react';
 
 type MemoryModalProps = {
   initial: {
@@ -61,6 +68,10 @@ export function MemoryModal({ initial, coupleId, onDone }: MemoryModalProps) {
   const [files, setFiles] = useState<File[]>([]);
   const [fileError, setFileError] = useState<string | null>(null);
   const [photoPreviews, setPhotoPreviews] = useState<{ file: File; url: string }[]>([]);
+  const [existingFilesSelected, setExistingFilesSelected] = useState<string[]>([]);
+  const [existingFilesPickerOpen, setExistingFilesPickerOpen] = useState(false);
+  const [existingFiles, setExistingFiles] = useState<{ id: string; storage_path: string; original_name: string; media_type: string; url: string }[]>([]);
+  const [existingFilesLoading, setExistingFilesLoading] = useState(false);
 
   const handleFiles = (fileList: FileList | null) => {
     if (!fileList?.length) return;
@@ -81,6 +92,51 @@ export function MemoryModal({ initial, coupleId, onDone }: MemoryModalProps) {
       return prev.filter((_, i) => i !== index);
     });
   };
+
+  const fetchExistingFiles = async () => {
+    if (!coupleId) return;
+    setExistingFilesLoading(true);
+    try {
+      const supabase = getSupabaseClient();
+      const { data, error } = await supabase
+        .from('media_assets')
+        .select('id, storage_path, original_name, media_type')
+        .eq('couple_id', coupleId)
+        .order('created_at', { ascending: false })
+        .limit(100);
+      if (error) throw error;
+      const rows = (data ?? []) as { id: string; storage_path: string; original_name: string; media_type: string }[];
+      const withUrls = await Promise.all(
+        rows.map(async (r) => {
+          const url = await getSignedUrl(r.storage_path).catch(() => '');
+          return { ...r, url };
+        }),
+      );
+      setExistingFiles(withUrls);
+    } catch {
+      setExistingFiles([]);
+    } finally {
+      setExistingFilesLoading(false);
+    }
+  };
+
+  const toggleExistingFile = (assetId: string) => {
+    setExistingFilesSelected((prev) =>
+      prev.includes(assetId) ? prev.filter((id) => id !== assetId) : [...prev, assetId],
+    );
+  };
+
+  const isExistingFileSelected = (assetId: string) => existingFilesSelected.includes(assetId);
+
+  // En modo edición, cargar archivos ya asociados al recuerdo
+  useEffect(() => {
+    if (!initial) return;
+    getMediaByMemory(initial.id).then((assets) => {
+      setExistingFilesSelected(
+        assets.map((a) => a.id),
+      );
+    });
+  }, [initial]);
 
   const inputClass = 'w-full min-w-0 rounded-lg border border-primary/60 px-3 py-2 bg-background';
   const textareaClass = 'w-full min-w-0 rounded-lg border border-primary/60 px-3 py-2 bg-background [scrollbar-width:thin] [scrollbar-color:#B08D57_transparent]';
@@ -113,6 +169,23 @@ export function MemoryModal({ initial, coupleId, onDone }: MemoryModalProps) {
             show_in_moments: showInMoments,
           },
         });
+
+        // Sincronizar archivos existentes seleccionados en modo edición
+        const currentAssets = await getMediaByMemory(initial.id);
+        const currentIds = new Set(currentAssets.map((a) => a.id));
+        const selectedIds = new Set(existingFilesSelected);
+
+        for (const assetId of selectedIds) {
+          if (!currentIds.has(assetId)) {
+            await associateMediaToMemory(initial.id, assetId);
+          }
+        }
+        for (const assetId of currentIds) {
+          if (!selectedIds.has(assetId)) {
+            await disassociateMediaFromMemory(initial.id, assetId);
+          }
+        }
+
         toast.success('Recuerdo actualizado');
       } else {
         const memory = await create.mutateAsync({
@@ -134,6 +207,9 @@ export function MemoryModal({ initial, coupleId, onDone }: MemoryModalProps) {
           for (const file of files) {
             await uploadMedia({ coupleId, memoryId: memory.id, file, userId: user.id });
           }
+        }
+        for (const assetId of existingFilesSelected) {
+          await associateMediaToMemory(memory.id, assetId);
         }
         toast.success('Recuerdo creado');
       }
@@ -296,6 +372,47 @@ export function MemoryModal({ initial, coupleId, onDone }: MemoryModalProps) {
               {files.length > 0 && <p className="text-xs text-muted">{files.length} archivo(s) seleccionado(s)</p>}
             </div>
           </div>
+          {/* Archivos existentes de Multimedia */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <Label k="ARCHIVOS EXISTENTES" />
+              <button
+                type="button"
+                onClick={() => { setExistingFilesSelected([]); void fetchExistingFiles(); setExistingFilesPickerOpen(true); }}
+                disabled={existingFilesLoading}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-primary/60 px-3 py-1.5 text-xs font-medium text-[#6E6255] hover:bg-[#F3EFE9] hover:text-[#B08D57] disabled:opacity-60 transition-colors"
+              >
+                <Folder className="w-3 h-3" aria-hidden="true" />
+                Seleccionar de Multimedia
+              </button>
+            </div>
+            {existingFilesSelected.length > 0 && (
+              <div className="flex flex-wrap gap-1">
+                {existingFilesSelected.map((assetId) => {
+                  const file = existingFiles.find((f) => f.id === assetId);
+                  if (!file) return null;
+                  return (
+                    <div key={assetId} className="flex items-center gap-1.5 rounded-lg border border-primary/60 px-2 py-1 bg-[#FAF9F6]">
+                      <img
+                        src={file.url}
+                        alt={file.original_name}
+                        className="w-6 h-6 rounded object-cover"
+                        onError={(e) => { (e.target as HTMLImageElement).src = 'data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2224%22 height=%2224%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23B08D57%22 stroke-width=%221.5%22><path d=%22M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z%22/><polyline points=%2213 2 13 9 20 9%22/></svg>'; }}
+                      />
+                      <span className="text-[9px] truncate text-[#6E6255] max-w-[120px]">{file.original_name}</span>
+                      <button
+                        type="button"
+                        onClick={() => toggleExistingFile(assetId)}
+                        className="w-5 h-5 rounded-full bg-[#FDECEC] text-[#D8433B] flex items-center justify-center text-xs" aria-label="Quitar archivo existente"
+                      >
+                        <X className="w-2.5 h-2.5" aria-hidden="true" />
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
           <div className="space-y-1">
             <div className="flex items-center gap-2">
               <input
@@ -345,6 +462,73 @@ export function MemoryModal({ initial, coupleId, onDone }: MemoryModalProps) {
             </button>
           </div>
         </form>
+
+        {/* Selector de archivos existentes */}
+        {existingFilesPickerOpen && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
+            <div className="bg-[#FAF7F2] border border-[#EAE3D8] rounded-2xl w-full max-w-lg max-h-[80vh] overflow-y-auto shadow-xl">
+              <div className="p-6 border-b border-[#EAE3D8] flex items-center justify-between">
+                <h3 className="font-display text-lg font-semibold text-[#3D352E]">Seleccionar de Multimedia</h3>
+                <button
+                  onClick={() => setExistingFilesPickerOpen(false)}
+                  className="text-[#A89A89] hover:text-[#3D352E] p-2 rounded-md hover:bg-[#EFE9DF]"
+                >
+                  <X className="w-5 h-5" aria-hidden="true" />
+                </button>
+              </div>
+              <div className="p-4 space-y-3">
+                {existingFilesLoading ? (
+                  <p className="text-muted text-center py-4">Cargando archivos…</p>
+                ) : existingFiles.length === 0 ? (
+                  <p className="text-muted text-center py-4">No hay archivos disponibles en Multimedia.</p>
+                ) : (
+                  <div className="grid grid-cols-4 gap-2">
+                    {existingFiles.map((file) => {
+                      const selected = isExistingFileSelected(file.id);
+                      return (
+                        <button
+                          key={file.id}
+                          type="button"
+                          onClick={() => toggleExistingFile(file.id)}
+                          className={`relative group rounded-lg border p-1 overflow-hidden transition-colors ${
+                            selected ? 'border-[#B08D57] bg-[#EFE9DF]' : 'border-transparent hover:border-[#B08D57]/40 hover:bg-[#F3EFE9]'
+                          }`}
+                        >
+                          <img
+                            src={file.url}
+                            alt={file.original_name}
+                            className="w-full h-24 object-cover"
+                            onError={(e) => { (e.target as HTMLImageElement).src = 'data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2224%22 height=%2224%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23B08D57%22 stroke-width=%221.5%22><path d=%22M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z%22/><polyline points=%2213 2 13 9 20 9%22/></svg>'; }}
+                          />
+                          {selected && (
+                            <div className="absolute top-1 right-1 bg-[#B08D57] text-[#FAF8F5] rounded-full w-5 h-5 flex items-center justify-center text-[9px]">
+                              <Check className="w-2.5 h-2.5" aria-hidden="true" />
+                            </div>
+                          )}
+                          <span className="absolute bottom-1 left-1 right-1 text-[9px] truncate bg-black/60 text-white px-1">{file.original_name}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+              <div className="p-4 border-t border-[#EAE3D8] flex gap-3 justify-end">
+                <button
+                  onClick={() => setExistingFilesPickerOpen(false)}
+                  className="flex-1 rounded-lg border border-primary/60 px-4 py-2 text-sm font-medium text-[#6E6255] hover:bg-[#F3EFE9] transition-colors"
+                >
+                  Cancelar
+                </button>
+                <button
+                  onClick={() => setExistingFilesPickerOpen(false)}
+                  className="flex-1 rounded-lg bg-[#B08D57] text-[#FAF8F5] px-4 py-2 text-sm font-medium shadow-sm hover:bg-[#9A7A4E] transition-colors"
+                >
+                  Confirmar selección
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

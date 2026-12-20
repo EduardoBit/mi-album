@@ -23,12 +23,32 @@ export async function getMemoryById(id: string): Promise<Memory | null> {
 export async function getMediaByMemory(memoryId: string): Promise<MediaAsset[]> {
   const supabase = getSupabaseClient();
   const { data, error } = await supabase
-    .from('media_assets')
-    .select('*')
+    .from('memory_media_assets')
+    .select('media_assets (*), position')
     .eq('memory_id', memoryId)
     .order('position', { ascending: true });
   if (error) throw error;
-  return (data ?? []) as MediaAsset[];
+  return ((data ?? []) as unknown as { media_assets: MediaAsset | null; position: number }[])
+    .map((row) => row.media_assets)
+    .filter((a): a is MediaAsset => a !== null);
+}
+
+export async function associateMediaToMemory(memoryId: string, mediaAssetId: string, position?: number): Promise<void> {
+  const supabase = getSupabaseClient();
+  const { error } = await supabase
+    .from('memory_media_assets')
+    .insert({ memory_id: memoryId, media_asset_id: mediaAssetId, position: position ?? 0 });
+  if (error) throw error;
+}
+
+export async function disassociateMediaFromMemory(memoryId: string, mediaAssetId: string): Promise<void> {
+  const supabase = getSupabaseClient();
+  const { error } = await supabase
+    .from('memory_media_assets')
+    .delete()
+    .eq('memory_id', memoryId)
+    .eq('media_asset_id', mediaAssetId);
+  if (error) throw error;
 }
 
 export async function createMemory(input: {
@@ -75,13 +95,11 @@ export async function restoreMemory(id: string): Promise<void> {
 export async function hardDeleteMemory(id: string): Promise<void> {
   const supabase = getSupabaseClient();
 
-  // Obtener los archivos asociados antes de borrar la memoria
-  const { data: mediaAssets } = await supabase
-    .from('media_assets')
-    .select('id')
-    .eq('memory_id', id);
+  // Obtener los archivos asociados antes de borrar la memoria (vía tabla intermedia)
+  const mediaAssets = await getMediaByMemory(id);
 
-  // Borrar la memoria (ON DELETE SET NULL pondrá memory_id = NULL en los assets)
+  // Borrar la memoria (ON DELETE CASCADE limpia memory_media_assets;
+  // ON DELETE SET NULL pondrá memory_id = NULL en media_assets)
   const { error } = await supabase.from('memories').delete().eq('id', id);
   if (error) throw error;
 
