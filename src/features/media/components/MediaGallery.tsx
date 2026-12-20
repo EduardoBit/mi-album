@@ -218,7 +218,7 @@ export function MediaGallery() {
             onClick={() => setFilter(f)}
             className={`px-3 py-1 rounded-lg text-sm font-medium transition-colors ${
               filter === f
-                ? 'bg-[#EFE9DF] text-[#B08D57] border border-[#B08D57]/40'
+                ? 'bg-[#B08D57] text-[#FAF8F5] border border-[#B08D57]'
                 : 'bg-surface border border-primary/60 text-[#6E6255] hover:bg-[#F3EFE9]'
             }`}
           >
@@ -268,7 +268,7 @@ export function MediaGallery() {
                   />
                 </button>
               )}
-              {type === 'VIDEO' && <VideoPlayer src={it.url} />}
+              {type === 'VIDEO' && <VideoPlayer src={it.url} className="h-48 object-cover" />}
               {type === 'AUDIO' && <AudioPlayer src={it.url} />}
               {type === 'DOCUMENT' && (
                 <div className="flex items-center justify-between gap-3 px-1 py-2">
