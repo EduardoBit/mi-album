@@ -56,6 +56,7 @@ function CoverPreview({ coverUrl, onRemove, onSelect, uploading, file, fileInput
         )}
       </div>
       <input
+        id="chapter-cover-file"
         ref={fileInputRef}
         type="file"
         accept="image/jpeg,image/png,image/webp"
