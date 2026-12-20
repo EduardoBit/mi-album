@@ -3,7 +3,7 @@ import { ArrowLeft } from 'lucide-react';
 import { useHomeData } from '@/features/home/hooks/useHomeData';
 
 const FALLBACK_TITLE = 'Nuestra Historia de Amor';
-const INCORRECT_DEFAULTS = ['Nuestro Historia de Amor', 'Our Little Universe'];
+const INCORRECT_DEFAULTS = ['Nuestra Historia de Amor', 'Our Little Universe'];
 
 type CoverPageProps = {
   onOpen?: () => void;
