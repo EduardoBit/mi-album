@@ -306,7 +306,11 @@ export function ChaptersPage() {
         </button>
       </div>
 
-      {chapters?.length === 0 ? (
+      {chapters === undefined ? (
+        <div className="flex flex-col items-center justify-center text-center py-20 text-muted">
+          Cargando etapas…
+        </div>
+      ) : chapters.length === 0 ? (
         <div className="flex flex-col items-center justify-center text-center py-20">
           <Pencil className="w-10 h-10 text-[#B08D57]/40 mb-3" aria-hidden="true" />
           <p className="text-center text-[#8C7B65]">Aún no hay etapas. Crea la primera para comenzar tu historia.</p>
