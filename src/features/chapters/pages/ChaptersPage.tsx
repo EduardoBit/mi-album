@@ -55,19 +55,18 @@ function CoverPreview({ coverUrl, onRemove, onSelect, uploading, file, fileInput
           </button>
         )}
       </div>
-      <input
-        id="chapter-cover-file"
-        ref={fileInputRef}
-        type="file"
-        accept="image/jpeg,image/png,image/webp"
-        onChange={handleSelectFile}
-        disabled={uploading}
-        className="hidden"
-      />
       <label
-        htmlFor="chapter-cover-file"
-        className={`flex items-center gap-2 rounded-lg border border-primary/60 bg-surface px-4 py-3 text-sm font-medium text-text cursor-pointer transition-colors hover:bg-primary/20 ${uploading ? 'opacity-60 pointer-events-none' : ''}`}
+        className={`relative flex items-center gap-2 rounded-lg border border-primary/60 bg-surface px-4 py-3 text-sm font-medium text-text cursor-pointer transition-colors hover:bg-primary/20 ${uploading ? 'opacity-60 pointer-events-none' : ''}`}
       >
+        <input
+          id="chapter-cover-file"
+          ref={fileInputRef}
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          onChange={handleSelectFile}
+          disabled={uploading}
+          className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+        />
         <ImagePlus className="w-4 h-4" aria-hidden="true" />
         {file ? 'Cambiar imagen' : 'Seleccionar fotografía'}
       </label>
