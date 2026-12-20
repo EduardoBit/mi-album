@@ -413,7 +413,7 @@ export function MomentsPage() {
                 <img src={mainItem.url} alt={m.title} className="block w-full h-full object-cover object-center" />
               </button>
             ) : (
-              <VideoPlayer src={mainItem.url} className="w-full h-full object-cover" />
+              <VideoPlayer src={mainItem.url} className="h-full rounded-none object-cover" />
             )}
           </div>
         ) : (
@@ -436,8 +436,10 @@ export function MomentsPage() {
                   {item.type === 'image' ? (
                     <img src={item.url} alt="" className="w-full h-full object-cover" />
                   ) : (
-                    <div className="w-full h-full bg-[#1a1a1a] flex items-center justify-center">
-                      <span className="text-2xl leading-none" aria-hidden="true">▶</span>
+                    <div className="w-full h-full bg-[#0a0a0a]/40 flex items-center justify-center overflow-hidden relative">
+                      <div className="w-10 h-10 rounded-full bg-[#B08D57]/95 flex items-center justify-center shadow-[0_0_14px_rgba(176,141,87,0.55)]">
+                        <span className="text-[#FAF8F5] text-[18px] leading-none pl-0.5" aria-hidden="true">▶</span>
+                      </div>
                     </div>
                   )}
                 </button>
