@@ -167,20 +167,22 @@ export function LetterModal({ initial, coupleId, onDone }: LetterModalProps) {
               <p className="text-[10px] text-muted mt-1">Déjala vacía para disponibilidad inmediata.</p>
             </div>
             {(category === 'futuro' || category === 'capsula') && datePresets.length > 0 && (
-              <div className="flex flex-wrap gap-1.5 mt-1">
-                <p className="text-[10px] text-muted mr-2">
+              <div className="mt-1 space-y-1">
+                <p className="text-[10px] text-muted">
                   {category === 'futuro' ? 'Sugerencias para una fecha cercana:' : 'Sugerencias a largo plazo:'}
                 </p>
-                {datePresets.map((p) => (
-                  <button
-                    key={p.label}
-                    type="button"
-                    onClick={p.apply}
-                    className="rounded-full border border-primary/60 px-2.5 py-1 text-[10px] font-medium hover:bg-primary/20 transition-colors"
-                  >
-                    {p.label}
-                  </button>
-                ))}
+                <div className="flex flex-wrap gap-2">
+                  {datePresets.map((p) => (
+                    <button
+                      key={p.label}
+                      type="button"
+                      onClick={p.apply}
+                      className="rounded-full border border-primary/60 px-2.5 py-1 text-[10px] font-medium hover:bg-primary/20 transition-colors"
+                    >
+                      {p.label}
+                    </button>
+                  ))}
+                </div>
               </div>
             )}
           </div>
