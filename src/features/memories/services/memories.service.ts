@@ -32,11 +32,18 @@ export async function getMediaByMemory(memoryId: string): Promise<MediaAsset[]> 
 
 export async function createMemory(input: {
   couple_id: string;
-  chapter_id: string;
+  chapter_id: string | null;
+  trip_id?: string | null;
   title: string;
   description?: string | null;
   memory_date: string;
   location?: string | null;
+  category?: string | null;
+  special_quote?: string | null;
+  show_in_timeline?: boolean;
+  moment_type?: string | null;
+  show_in_moments?: boolean;
+  is_favorite?: boolean;
   created_by: string;
 }): Promise<Memory> {
   const supabase = getSupabaseClient();
@@ -64,8 +71,20 @@ export async function restoreMemory(id: string): Promise<void> {
   if (error) throw error;
 }
 
+export async function hardDeleteMemory(id: string): Promise<void> {
+  const supabase = getSupabaseClient();
+  const { error } = await supabase.from('memories').delete().eq('id', id);
+  if (error) throw error;
+}
+
 export async function toggleFavorite(id: string, value: boolean): Promise<void> {
   const supabase = getSupabaseClient();
   const { error } = await supabase.from('memories').update({ is_favorite: value }).eq('id', id);
+  if (error) throw error;
+}
+
+export async function setMemoryTrip(memoryId: string, tripId: string | null): Promise<void> {
+  const supabase = getSupabaseClient();
+  const { error } = await supabase.from('memories').update({ trip_id: tripId }).eq('id', memoryId);
   if (error) throw error;
 }

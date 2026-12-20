@@ -3,15 +3,16 @@ import { useLetters } from '@/features/letters/hooks/useLetters';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { LetterEditor } from '@/features/letters/components/LetterEditor';
 import { PageContainer } from '@/components/layout/PageContainer';
+import { LETTER_CATEGORY_HINTS, LETTER_CATEGORY_LABELS, letterCategoryLabel, type LetterCategoryKey } from '@/features/letters/types/letter.types';
 
-const CATEGORIES = ['LOVE', 'GRATITUDE', 'MEMORY', 'SPECIAL_DATE', 'OPEN_WHEN', 'OTHER'];
+const CATEGORIES: LetterCategoryKey[] = ['amor', 'futuro', 'recuerdo', 'nota', 'capsula'];
 
 export function LettersPage() {
   const { data: letters, coupleId, create, remove, favorite, update } = useLetters();
   const { user } = useAuth();
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
-  const [category, setCategory] = useState('LOVE');
+  const [category, setCategory] = useState<LetterCategoryKey>('amor');
   const [availableAt, setAvailableAt] = useState('');
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -46,9 +47,13 @@ export function LettersPage() {
         <form onSubmit={handleCreate} className="mb-8 space-y-3 max-w-lg rounded-2xl bg-surface border border-primary/50 p-6">
           <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Título" required className="w-full rounded-lg border border-primary/60 px-3 py-2 bg-background" />
           <textarea value={content} onChange={(e) => setContent(e.target.value)} placeholder="Contenido" required className="w-full rounded-lg border border-primary/60 px-3 py-2 bg-background min-h-[120px]" />
-          <select value={category} onChange={(e) => setCategory(e.target.value)} className="w-full rounded-lg border border-primary/60 px-3 py-2 bg-background">
-            {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+          <select value={category} onChange={(e) => setCategory(e.target.value as LetterCategoryKey)} className="w-full rounded-lg border border-primary/60 px-3 py-2 bg-background">
+            {CATEGORIES.map((c) => <option key={c} value={c}>{LETTER_CATEGORY_LABELS[c]}</option>)}
           </select>
+          <p className="text-xs text-muted -mt-1">{LETTER_CATEGORY_HINTS[category]}</p>
+          {(category === 'futuro' || category === 'capsula') && !availableAt && (
+            <p className="text-xs text-secondary -mt-1">Sin fecha quedará disponible de inmediato: ponle una para que cumpla su intención.</p>
+          )}
           <input type="datetime-local" value={availableAt} onChange={(e) => setAvailableAt(e.target.value)} className="w-full rounded-lg border border-primary/60 px-3 py-2 bg-background" />
           <p className="text-xs text-muted">Deja vacío para disponibilidad inmediata.</p>
           <button type="submit" className="rounded-lg bg-secondary text-surface px-4 py-2 font-medium">Guardar carta</button>
@@ -60,7 +65,7 @@ export function LettersPage() {
           <div key={l.id} className="rounded-2xl bg-surface border border-primary/50 p-5 space-y-2">
             {editingId === l.id ? (
               <LetterEditor
-                initial={{ title: l.title, content: l.content, category: l.category, available_at: l.available_at }}
+                initial={{ title: l.title, content: l.content ?? '', category: l.category, available_at: l.available_at }}
                 onSubmit={async (data) => {
                   await update.mutateAsync({ id: l.id, input: data });
                   setEditingId(null);
@@ -75,14 +80,14 @@ export function LettersPage() {
                     {l.is_favorite ? '❤️' : '🤍'}
                   </button>
                 </div>
-                <p className="text-xs text-muted">{l.category ?? 'Sin categoría'}{l.locked ? ' · Bloqueada' : ''}</p>
+                <p className="text-xs text-muted">{letterCategoryLabel(l.category)}{l.locked ? ' · Bloqueada' : ''}</p>
             {l.locked ? (
               <p className="text-sm text-muted italic">Disponible el {new Date(l.available_at!).toLocaleString()}</p>
             ) : (
                   <p className="text-sm text-secondary line-clamp-3">{l.content}</p>
                 )}
                 <div className="flex gap-3">
-                  <button onClick={() => setEditingId(l.id)} className="text-xs text-muted hover:text-text">Editar</button>
+                  {!l.locked && <button onClick={() => setEditingId(l.id)} className="text-xs text-muted hover:text-text">Editar</button>}
                   <button onClick={() => remove.mutate(l.id)} className="text-xs text-muted hover:text-red-600">Eliminar</button>
                 </div>
               </>

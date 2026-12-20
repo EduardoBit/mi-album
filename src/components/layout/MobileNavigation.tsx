@@ -5,13 +5,17 @@ import { useState } from 'react';
 const navItems = [
   { to: '/app', label: 'Inicio' },
   { to: '/app/story', label: 'Historia' },
+  { to: '/app/protagonists', label: 'Protagonistas' },
   { to: '/app/gallery', label: 'Galería' },
   { to: '/app/timeline', label: 'Timeline' },
-  { to: '/app/dates', label: 'Fechas' },
   { to: '/app/letters', label: 'Cartas' },
   { to: '/app/music', label: 'Música' },
   { to: '/app/trips', label: 'Viajes' },
+  { to: '/app/media', label: 'Media' },
+  { to: '/app/book', label: 'Libro' },
   { to: '/app/bucket-list', label: 'Futuro' },
+  { to: '/app/capsules', label: 'Cápsulas' },
+  { to: '/app/summary', label: 'Resumen' },
   { to: '/app/settings', label: 'Config' },
 ];
 

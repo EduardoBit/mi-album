@@ -1,3 +1,4 @@
+import { useCallback } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { getHomeData } from '@/features/home/services/home.service';
 import {
@@ -6,6 +7,7 @@ import {
   updateChapter,
   deleteChapter,
   reorderChapters,
+  countMediaByChapter,
 } from '@/features/chapters/services/chapters.service';
 
 export function useCoupleId() {
@@ -39,6 +41,9 @@ export function useChapters() {
     mutationFn: reorderChapters,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['chapters'] }),
   });
+  const countMedia = useCallback(async (chapterId: string): Promise<{ memories: number; photos: number }> => {
+    return countMediaByChapter(chapterId);
+  }, []);
 
-  return { ...query, coupleId, create, update, remove, reorder };
+  return { ...query, coupleId, create, update, remove, reorder, countMedia };
 }

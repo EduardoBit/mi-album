@@ -23,6 +23,9 @@ export async function createChapter(input: {
   couple_id: string;
   title: string;
   description?: string | null;
+  his_perspective?: string | null;
+  her_perspective?: string | null;
+  special_quote?: string | null;
   start_date?: string | null;
   end_date?: string | null;
   position?: number;
@@ -59,7 +62,44 @@ export async function countMemoriesByChapter(chapterId: string): Promise<number>
   const { count, error } = await supabase
     .from('memories')
     .select('id', { count: 'exact', head: true })
-    .eq('chapter_id', chapterId);
+    .eq('chapter_id', chapterId)
+    .is('deleted_at', null);
   if (error) throw error;
   return count ?? 0;
+}
+
+export async function countMediaByChapter(chapterId: string): Promise<{ memories: number; photos: number }> {
+  const supabase = getSupabaseClient();
+  const { data: memories } = await supabase
+    .from('memories')
+    .select('id')
+    .eq('chapter_id', chapterId)
+    .is('deleted_at', null);
+  const memoryIds = (memories ?? []).map((m) => m.id);
+  if (!memoryIds.length) return { memories: 0, photos: 0 };
+  const { count } = await supabase
+    .from('media_assets')
+    .select('id', { count: 'exact', head: true })
+    .in('memory_id', memoryIds)
+    .eq('media_type', 'IMAGE');
+  return { memories: memoryIds.length, photos: count ?? 0 };
+}
+
+export async function getMediaByChapter(chapterId: string): Promise<{ id: string; storage_path: string; memory_id: string }[]> {
+  const supabase = getSupabaseClient();
+  const { data: memories } = await supabase
+    .from('memories')
+    .select('id')
+    .eq('chapter_id', chapterId)
+    .is('deleted_at', null);
+  const memoryIds = (memories ?? []).map((m) => m.id);
+  if (!memoryIds.length) return [];
+  const { data, error } = await supabase
+    .from('media_assets')
+    .select('id, storage_path, memory_id')
+    .in('memory_id', memoryIds)
+    .eq('media_type', 'IMAGE')
+    .order('position', { ascending: true });
+  if (error) throw error;
+  return (data ?? []) as { id: string; storage_path: string; memory_id: string }[];
 }

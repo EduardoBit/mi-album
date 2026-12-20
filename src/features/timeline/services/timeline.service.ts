@@ -1,7 +1,17 @@
 import { getSupabaseClient } from '@/lib/supabase/client';
 import type { Memory } from '@/features/memories/types/memory.types';
 
-export async function getTimeline(coupleId: string, filters?: { year?: number; chapterId?: string; favorite?: boolean; from?: string; to?: string }) {
+export type TimelineFilters = {
+  year?: number;
+  chapterId?: string;
+  favorite?: boolean;
+  from?: string;
+  to?: string;
+  category?: string;
+  createdBy?: string;
+};
+
+export async function getTimeline(coupleId: string, filters?: TimelineFilters) {
   const supabase = getSupabaseClient();
   let query = supabase
     .from('memories')
@@ -24,6 +34,12 @@ export async function getTimeline(coupleId: string, filters?: { year?: number; c
   }
   if (filters?.favorite) {
     query = query.eq('is_favorite', true);
+  }
+  if (filters?.category) {
+    query = query.eq('category', filters.category);
+  }
+  if (filters?.createdBy) {
+    query = query.eq('created_by', filters.createdBy);
   }
   const { data, error } = await query;
   if (error) throw error;

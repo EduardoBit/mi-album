@@ -41,7 +41,7 @@ export function TimelinePage() {
             onChange={(e) => setChapterId(e.target.value || undefined)}
             className="rounded-lg border border-primary/60 px-3 py-2 bg-background text-sm"
           >
-            <option value="">Todos los capítulos</option>
+            <option value="">Todas las etapas</option>
             {chapters?.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
           </select>
           <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="rounded-lg border border-primary/60 px-3 py-2 bg-background text-sm" />

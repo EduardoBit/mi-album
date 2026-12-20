@@ -1,43 +1,71 @@
 import { useState } from 'react';
 import { useSongs } from '@/features/music/hooks/useSongs';
-import { SongForm } from '@/features/music/components/SongForm';
+import { unsetMainSongs } from '@/features/music/services/songs.service';
+import { SongForm, type SongFormData } from '@/features/music/components/SongForm';
+import { SongEmbed } from '@/features/music/components/SongEmbed';
+import { ConfirmModal } from '@/components/ui/ConfirmModal';
 import { PageContainer } from '@/components/layout/PageContainer';
+import { useAuth } from '@/features/auth/hooks/useAuth';
+import { useProtagonists } from '@/features/protagonists/hooks/useProtagonists';
+import { useMemories } from '@/features/memories/hooks/useMemories';
+import { useTrips } from '@/features/trips/hooks/useTrips';
+import { songCategoryLabel, type Song } from '@/features/music/types/song.types';
 
-const CATEGORIES = ['OUR_SONG', 'TRAVEL', 'SPECIAL_MOMENT', 'FAVORITES', 'OTHER'];
+function formatDate(value: string): string {
+  return new Date(value).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' });
+}
 
 export function MusicPage() {
   const { data: songs, coupleId, create, remove, update } = useSongs();
-  const [title, setTitle] = useState('');
-  const [artist, setArtist] = useState('');
-  const [url, setUrl] = useState('');
-  const [description, setDescription] = useState('');
-  const [category, setCategory] = useState('OUR_SONG');
+  const { user } = useAuth();
+  const { data: profiles } = useProtagonists();
+  const { data: memories } = useMemories();
+  const { data: trips } = useTrips();
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<Song | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
-  const handleCreate = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!coupleId || !title.trim() || !artist.trim() || !url.trim()) return;
-    await create.mutateAsync({
-      couple_id: coupleId,
-      title: title.trim(),
-      artist: artist.trim(),
-      external_url: url.trim(),
-      description: description.trim() || null,
-      category,
-    });
-    setTitle('');
-    setArtist('');
-    setUrl('');
-    setDescription('');
+  const nameOf = (userId: string | null) =>
+    profiles?.find((p) => p.user_id === userId)?.name?.trim() || null;
+
+  const linkedLabel = (s: Song): string | null => {
+    if (s.memory_id) {
+      const m = memories?.find((x) => x.id === s.memory_id);
+      if (m) return `Recuerdo: ${m.title} · ${formatDateText(m.memory_date)}`;
+    }
+    if (s.trip_id) {
+      const t = trips?.find((x) => x.id === s.trip_id);
+      if (t) return `Viaje: ${t.destination}`;
+    }
+    return null;
+  };
+
+  const handleCreate = async (data: SongFormData) => {
+    if (!coupleId) return;
+    if (data.is_main_song) await unsetMainSongs(coupleId);
+    await create.mutateAsync({ couple_id: coupleId, ...data, created_by: user?.id ?? null });
     setShowForm(false);
   };
 
-  const isValidUrl = (u: string) => {
+  const handleUpdate = async (song: Song, data: SongFormData) => {
+    if (data.is_main_song && !song.is_main_song && coupleId) {
+      await unsetMainSongs(coupleId, song.id);
+    }
+    await update.mutateAsync({ id: song.id, input: data });
+    setEditingId(null);
+  };
+
+  const confirmDelete = async () => {
+    if (!pendingDelete) return;
+    setDeleting(true);
     try {
-      const parsed = new URL(u);
-      return parsed.protocol === 'https:' || parsed.protocol === 'http:';
-    } catch { return false; }
+      await remove.mutateAsync(pendingDelete.id);
+    } finally {
+      setDeleting(false);
+      setPendingDelete(null);
+      setEditingId((cur) => (cur === pendingDelete.id ? null : cur));
+    }
   };
 
   return (
@@ -50,59 +78,90 @@ export function MusicPage() {
       </div>
 
       {showForm && (
-        <form onSubmit={handleCreate} className="mb-8 space-y-3 max-w-lg rounded-2xl bg-surface border border-primary/50 p-6">
-          <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Título" required className="w-full rounded-lg border border-primary/60 px-3 py-2 bg-background" />
-          <input value={artist} onChange={(e) => setArtist(e.target.value)} placeholder="Artista" required className="w-full rounded-lg border border-primary/60 px-3 py-2 bg-background" />
-          <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="URL (Spotify, YouTube...)" required className="w-full rounded-lg border border-primary/60 px-3 py-2 bg-background" />
-          {!isValidUrl(url) && url.length > 0 && <p className="text-xs text-red-600">URL inválida</p>}
-          <textarea value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Descripción" className="w-full rounded-lg border border-primary/60 px-3 py-2 bg-background" />
-          <select value={category} onChange={(e) => setCategory(e.target.value)} className="w-full rounded-lg border border-primary/60 px-3 py-2 bg-background">
-            {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
-          </select>
-          <button type="submit" disabled={!isValidUrl(url)} className="rounded-lg bg-secondary text-surface px-4 py-2 font-medium disabled:opacity-60">
-            Guardar canción
-          </button>
-        </form>
+        <div className="mb-8 max-w-lg rounded-2xl bg-surface border border-primary/50 p-6">
+          <SongForm onSubmit={(d) => { void handleCreate(d); }} onCancel={() => setShowForm(false)} />
+        </div>
       )}
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {songs?.map((s) => (
-          <div key={s.id} className="rounded-2xl bg-surface border border-primary/50 p-5 space-y-2">
-            {editingId === s.id ? (
-              <SongForm
-                initial={s}
-                onSubmit={async (data) => {
-                  await update.mutateAsync({ id: s.id, input: data });
-                  setEditingId(null);
-                }}
-                onCancel={() => setEditingId(null)}
-              />
-            ) : (
-              <>
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <h2 className="font-display text-lg font-semibold text-text">{s.title}</h2>
-                    <p className="text-sm text-secondary">{s.artist}</p>
+        {songs?.map((s) => {
+          const linked = linkedLabel(s);
+          const addedBy = nameOf(s.created_by);
+          return (
+            <div key={s.id} className="rounded-2xl bg-surface border border-primary/50 p-5 space-y-2">
+              {editingId === s.id ? (
+                <SongForm initial={s} onSubmit={(d) => { void handleUpdate(s, d); }} onCancel={() => setEditingId(null)} />
+              ) : (
+                <>
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-start gap-3 min-w-0">
+                      {s.cover_url ? (
+                        <img src={s.cover_url} alt="" loading="lazy" decoding="async" className="w-12 h-12 rounded object-cover shrink-0" />
+                      ) : (
+                        <div className="w-12 h-12 rounded bg-primary/40 flex items-center justify-center text-secondary shrink-0" aria-hidden="true">♪</div>
+                      )}
+                      <div className="min-w-0">
+                        <h2 className="font-display text-lg font-semibold text-text leading-tight">{s.title}</h2>
+                        <p className="text-sm text-secondary">{s.artist}{s.album ? ` · ${s.album}` : ''}</p>
+                      </div>
+                    </div>
+                    <div className="flex gap-2 shrink-0">
+                      <button
+                        onClick={() => void update.mutateAsync({ id: s.id, input: { is_favorite: !s.is_favorite } })}
+                        className="text-sm"
+                        aria-label={s.is_favorite ? 'Quitar de favoritas' : 'Marcar como favorita'}
+                        title={s.is_favorite ? 'Quitar de favoritas' : 'Marcar como favorita'}
+                      >
+                        {s.is_favorite ? '❤️' : '♡'}
+                      </button>
+                      <button onClick={() => setEditingId(s.id)} className="text-xs text-muted hover:text-text">Editar</button>
+                      <button onClick={() => setPendingDelete(s)} className="text-xs text-muted hover:text-red-600">Eliminar</button>
+                    </div>
                   </div>
-                  <div className="flex gap-2">
-                    <button onClick={() => setEditingId(s.id)} className="text-xs text-muted hover:text-text">Editar</button>
-                    <button onClick={() => remove.mutate(s.id)} className="text-xs text-muted hover:text-red-600">Eliminar</button>
+                  {s.is_main_song && (
+                    <p className="text-[10px] tracking-[0.18em] uppercase text-secondary">✦ Nuestra canción principal</p>
+                  )}
+                  <div className="flex flex-wrap gap-1.5">
+                    <span className="text-[10px] tracking-[0.14em] uppercase text-secondary border border-primary/60 rounded-full px-2 py-0.5">
+                      {songCategoryLabel(s.category)}
+                    </span>
+                    {s.mixtape_tag && (
+                      <span className="text-[10px] tracking-[0.14em] uppercase text-secondary border border-dashed border-secondary/50 rounded-full px-2 py-0.5">
+                        {s.mixtape_tag}
+                      </span>
+                    )}
                   </div>
-                </div>
-                {s.description && <p className="text-sm text-secondary">{s.description}</p>}
-                <p className="text-xs text-muted">{s.category}</p>
-                <a href={s.external_url} target="_blank" rel="noopener noreferrer" className="text-sm text-secondary hover:underline">
-                  Abrir en plataforma
-                </a>
-              </>
-            )}
-          </div>
-        ))}
+                  {s.dedication && <p className="text-sm text-secondary italic">«{s.dedication}»</p>}
+                  {!s.dedication && s.description && <p className="text-sm text-secondary">{s.description}</p>}
+                  {linked && <p className="text-xs text-muted">{linked}</p>}
+                  <p className="text-xs text-muted">
+                    {addedBy ? `Agregada por ${addedBy} · ` : ''}{formatDate(s.created_at)}
+                  </p>
+                  <SongEmbed song={s} />
+                </>
+              )}
+            </div>
+          );
+        })}
       </div>
 
       {(!songs || songs.length === 0) && (
         <p className="text-muted text-center mt-8">Aún no hay canciones.</p>
       )}
+
+      <ConfirmModal
+        open={!!pendingDelete}
+        title="Eliminar canción"
+        message={pendingDelete ? `Vas a eliminar «${pendingDelete.title}» de ${pendingDelete.artist} de su banda sonora. Esta acción no se puede deshacer.` : ''}
+        busy={deleting}
+        onConfirm={() => { void confirmDelete(); }}
+        onCancel={() => setPendingDelete(null)}
+      />
     </PageContainer>
   );
+}
+
+function formatDateText(value: string): string {
+  const d = /^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(`${value}T00:00:00`) : new Date(value);
+  return d.toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' });
 }

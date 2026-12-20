@@ -1,4 +1,4 @@
-import type { Letter } from '@/features/letters/types/letter.types';
+import { letterCategoryLabel, type Letter } from '@/features/letters/types/letter.types';
 
 export function LetterCard({ letter }: { letter: Letter & { locked: boolean } }) {
   return (
@@ -7,7 +7,7 @@ export function LetterCard({ letter }: { letter: Letter & { locked: boolean } })
         <h2 className="font-display text-lg font-semibold text-text">{letter.title}</h2>
         {letter.is_favorite && <span>❤️</span>}
       </div>
-      <p className="text-xs text-muted">{letter.category ?? 'Sin categoría'}</p>
+      <p className="text-xs text-muted">{letterCategoryLabel(letter.category)}</p>
       {letter.locked ? (
         <p className="text-sm text-muted italic">Bloqueada hasta {letter.available_at}</p>
       ) : (

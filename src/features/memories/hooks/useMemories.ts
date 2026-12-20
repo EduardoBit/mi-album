@@ -7,6 +7,7 @@ import {
   softDeleteMemory,
   restoreMemory,
   toggleFavorite,
+  hardDeleteMemory,
 } from '@/features/memories/services/memories.service';
 
 export function useCoupleId() {
@@ -39,10 +40,14 @@ export function useMemories() {
     mutationFn: restoreMemory,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['memories'] }),
   });
+  const hardDelete = useMutation({
+    mutationFn: hardDeleteMemory,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['memories'] }),
+  });
   const favorite = useMutation({
     mutationFn: ({ id, value }: { id: string; value: boolean }) => toggleFavorite(id, value),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['memories'] }),
   });
 
-  return { ...query, coupleId, create, update, softDelete, restore, favorite };
+  return { ...query, coupleId, create, update, softDelete, restore, favorite, hardDelete };
 }

@@ -6,6 +6,7 @@ export type HomeData = {
     id: string;
     name: string;
     dedication: string | null;
+    future_promise: string | null;
     relationship_start: string | null;
     cover_media_id: string | null;
   };

@@ -10,7 +10,7 @@ export function ChapterDetailPage() {
   if (!chapter) {
     return (
       <PageContainer>
-        <p className="text-muted">Capítulo no encontrado.</p>
+        <p className="text-muted">Etapa no encontrada.</p>
         <Link to="/app/story" className="text-secondary underline">Volver</Link>
       </PageContainer>
     );
@@ -18,10 +18,10 @@ export function ChapterDetailPage() {
 
   return (
     <PageContainer>
-      <Link to="/app/story" className="text-sm text-secondary hover:underline mb-4 inline-block">← Volver a capítulos</Link>
+      <Link to="/app/story" className="text-sm text-secondary hover:underline mb-4 inline-block">← Volver a etapas</Link>
       <h1 className="font-display text-3xl font-semibold text-text mb-2">{chapter.title}</h1>
       {chapter.description && <p className="text-secondary mb-4">{chapter.description}</p>}
-      <p className="text-sm text-muted">Los recuerdos de este capítulo aparecerán aquí.</p>
+      <p className="text-sm text-muted">Los recuerdos de esta etapa aparecerán aquí.</p>
     </PageContainer>
   );
 }

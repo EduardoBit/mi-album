@@ -24,6 +24,9 @@ export interface Chapter {
   couple_id: string;
   title: string;
   description: string | null;
+  his_perspective: string | null;
+  her_perspective: string | null;
+  special_quote: string | null;
   position: number;
   start_date: string | null;
   end_date: string | null;
@@ -41,6 +44,11 @@ export interface Memory {
   description: string | null;
   memory_date: string;
   location: string | null;
+  category: 'hito' | 'aventura' | 'cotidiano' | 'simbolico' | null;
+  special_quote: string | null;
+  show_in_timeline: boolean;
+  moment_type: 'espontaneo' | 'dias_juntos' | 'detalles' | 'locuras' | 'recordar' | null;
+  show_in_moments: boolean;
   is_favorite: boolean;
   created_by: string;
   created_at: string;
