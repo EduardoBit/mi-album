@@ -53,7 +53,22 @@ export function YearlySummaryPage() {
   const yearMemories = (memories ?? []).filter((m) => new Date(m.memory_date).getFullYear() === year);
   const yearTrips = (trips ?? []).filter((t) => t.start_date && new Date(t.start_date).getFullYear() === year);
   const favorites = yearMemories.filter((m) => m.is_favorite);
-  const daysTogether = new Set(yearMemories.filter((m) => m.deleted_at === null).map((m) => m.memory_date)).size;
+
+  const startStr = (home as { couple?: { relationship_start?: string | null } } | null)?.couple?.relationship_start ?? null;
+  const daysTogether = (() => {
+    if (!startStr) return 0;
+    try {
+      const start = new Date(`${startStr}T00:00:00`);
+      const end = year === new Date().getFullYear()
+        ? new Date()
+        : new Date(`${year}-12-31T00:00:00`);
+      if (end < start) return 0;
+      const diffMs = end.getTime() - start.getTime();
+      return Math.floor(diffMs / (1000 * 60 * 60 * 24));
+    } catch {
+      return 0;
+    }
+  })();
 
   // Cargar URLs firmadas de portadas para Momentos destacados
   useEffect(() => {
