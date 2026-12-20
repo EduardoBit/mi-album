@@ -132,15 +132,13 @@ export function MusicPage() {
               </p>
               <SongEmbed song={s} />
               <div className="mt-auto flex items-end justify-end gap-1 pt-2 border-t border-primary/50">
-                {!s.is_main_song && (
-                  <button
-                    onClick={() => handleEdit(s)}
-                    title="Editar"
-                    className="rounded-lg border border-primary/60 p-1.5 text-[#6E6255] hover:bg-[#F3EFE9] transition-colors" aria-label="Editar canción"
-                  >
-                    <Pencil className="w-3 h-3" aria-hidden="true" />
-                  </button>
-                )}
+                <button
+                  onClick={() => handleEdit(s)}
+                  title="Editar"
+                  className="rounded-lg border border-primary/60 p-1.5 text-[#6E6255] hover:bg-[#F3EFE9] transition-colors" aria-label="Editar canción"
+                >
+                  <Pencil className="w-3 h-3" aria-hidden="true" />
+                </button>
                 <button
                   onClick={() => setPendingDelete(s)}
                   title="Eliminar"

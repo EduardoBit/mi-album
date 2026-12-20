@@ -344,11 +344,11 @@ export function SongEmbed({ song, open, onOpenChange }: { song: Song; open?: boo
             </div>
           ) : null}
         </div>
-        <div className="flex items-center justify-center gap-2">
+        <div className="flex items-center justify-between gap-2 whitespace-nowrap">
           <button
             type="button"
             onClick={() => setPlaying(false)}
-            className="text-[10px] tracking-[0.18em] uppercase text-[#8A7C70] hover:text-[#2C2520] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B08D57] rounded px-1"
+            className="whitespace-nowrap text-[10px] tracking-[0.18em] uppercase text-[#8A7C70] hover:text-[#2C2520] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B08D57] rounded px-1"
           >
             Cerrar reproductor
           </button>
@@ -356,7 +356,7 @@ export function SongEmbed({ song, open, onOpenChange }: { song: Song; open?: boo
             href={song.external_url}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 text-[10px] tracking-[0.18em] uppercase text-[#8A7C70] hover:text-[#2C2520] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B08D57] rounded px-1"
+            className="whitespace-nowrap inline-flex items-center gap-1 text-[10px] tracking-[0.18em] uppercase text-[#8A7C70] hover:text-[#2C2520] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B08D57] rounded px-1"
           >
             Abrir en {info.label} <SquareArrowOutUpRight className="w-3 h-3" aria-hidden="true" />
           </a>
