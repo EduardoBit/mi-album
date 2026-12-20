@@ -17,7 +17,7 @@ export function BookPage({
 }) {
   return (
     <div
-      className={`bg-[#FAF8F5] ${minHeightClassName} p-6 md:p-10 flex flex-col relative ${borderClassName} ${shadowClassName} ${className ?? ''} ${
+      className={`bg-[#FAF8F5] ${minHeightClassName} p-4 md:p-10 flex flex-col relative ${borderClassName} ${shadowClassName} ${className ?? ''} ${
         side === 'left' ? 'md:rounded-l-2xl md:shadow-[-8px_0_24px_rgba(44,37,32,0.08)]' : 'md:rounded-r-2xl md:shadow-[8px_0_24px_rgba(44,37,32,0.08)]'
       }`}
       style={{
