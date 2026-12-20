@@ -5,6 +5,7 @@ import { getSupabaseClient } from '@/lib/supabase/client';
 import { PageContainer } from '@/components/layout/PageContainer';
 import { CapsuleModal } from '@/features/capsules/components/CapsuleModal';
 import { Plus, Trash2, Lock, Hourglass, Pencil, Download } from 'lucide-react';
+import type { CapsuleItemType } from '@/features/capsules/components/CapsuleModal';
 
 type CapsuleItem = {
   id: string;
@@ -164,9 +165,11 @@ export function TimeCapsulesPage() {
                     <Lock className="w-4 h-4 text-[#A6895D]" aria-hidden="true" />
                   </div>
                   <div className="flex items-center gap-2 mt-1 mb-2">
-                    <p className="text-[11px] uppercase tracking-[0.18em] font-medium text-[#A6895D] bg-[#EFE9DF] px-2 py-0.5 rounded-full inline-block">
+                    <p className="whitespace-nowrap text-[11px] uppercase tracking-[0.18em] font-medium text-[#A6895D] bg-[#EFE9DF] px-2 py-0.5 rounded-full inline-block">
                       Sellada · Bloqueada
                     </p>
+                  </div>
+                  <div className="flex items-center gap-2 mt-0.5 mb-2">
                     <span className="text-[11px] text-muted">{formatOpenDate(c.available_at)}</span>
                     {remaining != null && remaining > 0 && (
                       <span className="text-[11px] font-medium text-[#A6895D]">Faltan {remaining} día{remaining === 1 ? '' : 's'}</span>
@@ -314,6 +317,17 @@ export function TimeCapsulesPage() {
       {isOpen && (
         <CapsuleModal
           initial={initial ? { id: initial.id, title: initial.title, description: initial.description, available_at: initial.available_at } : null}
+          items={(initial?.capsule_items ?? []).map((it) => ({
+            id: it.id,
+            type: (it.type as CapsuleItemType) ?? 'note',
+            title: it.title ?? '',
+            content: it.content ?? '',
+            file: null,
+            previewUrl: null,
+            uploading: false,
+            storage_path: it.storage_path ?? null,
+            original_name: it.original_name ?? null,
+          }))}
           coupleId={coupleId ?? null}
           onDone={handleDone}
         />

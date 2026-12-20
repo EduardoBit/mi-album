@@ -12,7 +12,7 @@ function Label({ k }: { k: string }) {
   );
 }
 
-type CapsuleItemType = 'letter' | 'note' | 'photo' | 'audio' | 'video';
+export type CapsuleItemType = 'letter' | 'note' | 'photo' | 'audio' | 'video';
 
 type CapsuleItemForm = {
   id: string;
@@ -22,13 +22,33 @@ type CapsuleItemForm = {
   file: File | null;
   previewUrl: string | null;
   uploading: boolean;
+  storage_path: string | null;
+  original_name: string | null;
 };
 
 type CapsuleModalProps = {
   initial: { id: string; title: string; description: string | null; available_at: string } | null;
+  items: CapsuleItemForm[];
   coupleId: string | null;
   onDone: () => void;
 };
+
+// Convierte un ISO string de Supabase (UTC) a formato datetime-local (hora local del navegador)
+function toLocalDateTime(isoString: string | null): string {
+  if (!isoString) return '';
+  const d = new Date(isoString);
+  if (isNaN(d.getTime())) return '';
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+// Convierte un string datetime-local (hora local) a ISO string (UTC) para Supabase
+function toUtcIso(localDateTime: string): string | null {
+  if (!localDateTime) return null;
+  const d = new Date(localDateTime);
+  if (isNaN(d.getTime())) return null;
+  return d.toISOString();
+}
 
 const ITEM_TYPE_LABELS: Record<CapsuleItemType, string> = {
   letter: 'Carta',
@@ -46,14 +66,14 @@ const ITEM_TYPE_ICONS: Record<CapsuleItemType, string> = {
   video: '🎬',
 };
 
-export function CapsuleModal({ initial, coupleId, onDone }: CapsuleModalProps) {
+export function CapsuleModal({ initial, items, coupleId, onDone }: CapsuleModalProps) {
   const { user } = useAuth();
 
   const [saving, setSaving] = useState(false);
   const [title, setTitle] = useState(initial?.title ?? '');
   const [description, setDescription] = useState(initial?.description ?? '');
-  const [availableAt, setAvailableAt] = useState(initial?.available_at ?? '');
-  const [items, setItems] = useState<CapsuleItemForm[]>([]);
+  const [availableAt, setAvailableAt] = useState(toLocalDateTime(initial?.available_at ?? null));
+  const [formItems, setFormItems] = useState<CapsuleItemForm[]>(items);
   const [fileInputKey, setFileInputKey] = useState(0);
 
   const inputClass = 'w-full min-w-0 rounded-lg border border-primary/60 px-3 py-2 bg-background';
@@ -85,16 +105,18 @@ export function CapsuleModal({ initial, coupleId, onDone }: CapsuleModalProps) {
       file: null,
       previewUrl: null,
       uploading: false,
+      storage_path: null,
+      original_name: null,
     };
-    setItems((prev) => [...prev, newItem]);
+    setFormItems((prev) => [...prev, newItem]);
   }, []);
 
   const removeItem = (id: string) => {
-    setItems((prev) => prev.filter((i) => i.id !== id));
+    setFormItems((prev) => prev.filter((i) => i.id !== id));
   };
 
   const updateItemField = (id: string, field: keyof CapsuleItemForm, value: any) => {
-    setItems((prev) => prev.map((i) => (i.id === id ? { ...i, [field]: value } : i)));
+    setFormItems((prev) => prev.map((i) => (i.id === id ? { ...i, [field]: value } : i)));
   };
 
   const handleFileChange = (itemId: string, e: React.ChangeEvent<HTMLInputElement>) => {
@@ -111,15 +133,17 @@ export function CapsuleModal({ initial, coupleId, onDone }: CapsuleModalProps) {
     const previewUrl = URL.createObjectURL(file);
     updateItemField(itemId, 'file', file);
     updateItemField(itemId, 'previewUrl', previewUrl);
+    updateItemField(itemId, 'original_name', file.name);
     // Reset input para permitir volver a seleccionar el mismo archivo
     setFileInputKey((k) => k + 1);
   };
 
   const removeFile = (itemId: string) => {
-    const item = items.find((i) => i.id === itemId);
+    const item = formItems.find((i) => i.id === itemId);
     if (item?.previewUrl) URL.revokeObjectURL(item.previewUrl);
     updateItemField(itemId, 'file', null);
     updateItemField(itemId, 'previewUrl', null);
+    updateItemField(itemId, 'original_name', null);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -131,9 +155,41 @@ export function CapsuleModal({ initial, coupleId, onDone }: CapsuleModalProps) {
       if (initial) {
         const { error } = await supabase
           .from('time_capsules')
-          .update({ title: title.trim(), description: description.trim() || null, available_at: availableAt })
+          .update({
+            title: title.trim(),
+            description: description.trim() || null,
+            available_at: toUtcIso(availableAt),
+          })
           .eq('id', initial.id);
         if (error) throw error;
+
+        // Insertar nuevos ítems que no tengan storage_path (son nuevos)
+        for (const item of formItems) {
+          if (item.storage_path) continue; // Ya existe en Supabase
+          if (!item.file) continue; // No hay archivo nuevo para subir
+
+          const ext = item.file.name.split('.').pop() ?? 'bin';
+          const mediaId = crypto.randomUUID();
+          const storagePath = `${coupleId}/capsules/${mediaId}.${ext}`;
+          const { error: uploadError } = await supabase.storage
+            .from('album-media')
+            .upload(storagePath, item.file, { contentType: item.file.type });
+          if (uploadError) throw uploadError;
+
+          const mediaType = item.file.type.startsWith('video/') ? 'VIDEO' : item.file.type.startsWith('audio/') ? 'AUDIO' : 'IMAGE';
+
+          const { error: itemError } = await supabase.from('capsule_items').insert({
+            capsule_id: initial.id,
+            type: item.type,
+            title: item.title.trim() || null,
+            content: item.content.trim() || null,
+            storage_path: storagePath,
+            media_type: mediaType,
+            original_name: item.file.name,
+            file_size: item.file.size,
+          });
+          if (itemError) throw itemError;
+        }
         toast.success('Cápsula actualizada');
       } else {
         const { data: capsule, error: capsuleError } = await supabase
@@ -143,7 +199,7 @@ export function CapsuleModal({ initial, coupleId, onDone }: CapsuleModalProps) {
             author_id: user.id,
             title: title.trim(),
             description: description.trim() || null,
-            available_at: availableAt,
+            available_at: toUtcIso(availableAt),
             is_opened: false,
           })
           .select()
@@ -151,7 +207,7 @@ export function CapsuleModal({ initial, coupleId, onDone }: CapsuleModalProps) {
         if (capsuleError) throw capsuleError;
 
         // Insertar ítems
-        for (const item of items) {
+        for (const item of formItems) {
           let storagePath: string | null = null;
           let mediaType: string | null = null;
           let originalName: string | null = null;
@@ -192,7 +248,7 @@ export function CapsuleModal({ initial, coupleId, onDone }: CapsuleModalProps) {
     }
   };
 
-  const isValid = title.trim() !== '' && availableAt !== '';
+  const isValid = title.trim() !== '' && availableAt !== '' && formItems.length > 0;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
@@ -275,9 +331,9 @@ export function CapsuleModal({ initial, coupleId, onDone }: CapsuleModalProps) {
               </div>
             </div>
 
-            {items.length > 0 && (
+            {formItems.length > 0 && (
               <div className="space-y-2">
-                {items.map((item) => (
+                {formItems.map((item) => (
                   <div
                     key={item.id}
                     className="rounded-xl border border-primary/50 p-3 bg-[#FAF9F6]"
@@ -331,39 +387,37 @@ export function CapsuleModal({ initial, coupleId, onDone }: CapsuleModalProps) {
                             className={inputClass}
                           />
                         </div>
-                        <div className="space-y-1">
-                          <label
-                            htmlFor={`file-${item.id}-${fileInputKey}`}
-                            className="flex flex-col items-center gap-1.5 rounded-lg border-2 border-dashed border-primary/60 px-3 py-3 bg-[#FAF9F6] text-[#6E6255] text-[10px] uppercase tracking-[0.14em] font-medium hover:border-[#B08D57] hover:text-[#B08D57] transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-                          >
-                            <Upload className="w-5 h-5 text-[#A6895D]" aria-hidden="true" />
-                            {item.file ? 'Cambiar archivo' : 'Subir foto / audio / video'}
-                            <input
-                              id={`file-${item.id}-${fileInputKey}`}
-                              type="file"
-                              accept="image/*,audio/*,video/*"
-                              key={`file-${item.id}-${fileInputKey}`}
-                              onChange={(e) => handleFileChange(item.id, e)}
-                              disabled={item.uploading}
-                              className="hidden"
-                            />
-                          </label>
-                          {item.file && (
-                            <div className="flex items-center gap-1.5 mt-1">
-                              <span className="text-[10px] text-muted truncate">{item.file.name}</span>
-                              <button
-                                type="button"
-                                onClick={() => removeFile(item.id)}
-                                className="p-1 text-[#D8433B] hover:bg-[#FDECEC] rounded transition-colors" aria-label="Quitar archivo"
-                              >
-                                ×
-                              </button>
-                            </div>
-                          )}
-                          {item.previewUrl && item.type === 'photo' && (
-                            <img src={item.previewUrl} alt="Vista previa" className="w-16 h-16 rounded-lg object-cover mt-1" />
-                          )}
-                        </div>
+                        <label
+                          htmlFor={`file-${item.id}-${fileInputKey}`}
+                          className="flex flex-col items-center gap-1.5 rounded-lg border-2 border-dashed border-primary/60 px-3 py-3 bg-[#FAF9F6] text-[#6E6255] text-[10px] uppercase tracking-[0.14em] font-medium hover:border-[#B08D57] hover:text-[#B08D57] transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                        >
+                          <Upload className="w-5 h-5 text-[#A6895D]" aria-hidden="true" />
+                          {item.file ? 'Cambiar archivo' : 'Subir foto / audio / video'}
+                          <input
+                            id={`file-${item.id}-${fileInputKey}`}
+                            type="file"
+                            accept="image/*,audio/*,video/*"
+                            key={`file-${item.id}-${fileInputKey}`}
+                            onChange={(e) => handleFileChange(item.id, e)}
+                            disabled={item.uploading}
+                            className="hidden"
+                          />
+                        </label>
+                        {item.file && (
+                          <div className="flex items-center gap-1.5 mt-1">
+                            <span className="text-[10px] text-muted truncate">{item.file.name}</span>
+                            <button
+                              type="button"
+                              onClick={() => removeFile(item.id)}
+                              className="p-1 text-[#D8433B] hover:bg-[#FDECEC] rounded transition-colors" aria-label="Quitar archivo"
+                            >
+                              ×
+                            </button>
+                          </div>
+                        )}
+                        {item.previewUrl && item.type === 'photo' && (
+                          <img src={item.previewUrl} alt="Vista previa" className="w-16 h-16 rounded-lg object-cover mt-1" />
+                        )}
                       </div>
                     )}
                   </div>
@@ -382,7 +436,7 @@ export function CapsuleModal({ initial, coupleId, onDone }: CapsuleModalProps) {
             </button>
             <button
               type="submit"
-              disabled={saving || !isValid || items.length === 0}
+              disabled={saving || !isValid}
               className="flex-1 rounded-lg bg-[#B08D57] text-[#FAF8F5] py-2.5 text-sm font-medium shadow-md hover:bg-[#9A7A4E] disabled:opacity-60 transition-colors"
             >
               {saving ? 'Sellando…' : initial ? 'Guardar cambios' : 'Sellar cápsula'}
