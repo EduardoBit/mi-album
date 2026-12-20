@@ -225,7 +225,23 @@ export function ChaptersPage() {
 
   const handleSaveEdit = async () => {
     if (!editingId || !formTitle.trim() || !coupleId) return;
-    const updatedChapter = await update.mutateAsync({
+    const previousCover = chapters?.find((c) => c.id === editingId)?.cover_media_id ?? null;
+    const updatedChapter: Chapter = {
+      id: editingId,
+      couple_id: coupleId,
+      title: formTitle.trim(),
+      description: formDescription.trim() || null,
+      his_perspective: formHis.trim() || null,
+      her_perspective: formHer.trim() || null,
+      special_quote: formQuote.trim() || null,
+      position: chapters?.find((c) => c.id === editingId)?.position ?? 0,
+      start_date: formStart || null,
+      end_date: formEnd || null,
+      cover_media_id: previousCover,
+      created_at: '',
+      updated_at: '',
+    };
+    await update.mutateAsync({
       id: editingId,
       input: {
         title: formTitle.trim(),
@@ -243,7 +259,6 @@ export function ChaptersPage() {
     queryClient.invalidateQueries({ queryKey: ['chapters', coupleId] });
     if (coverFile && user) {
       setCoverUploading(true);
-      const previousCover = chapters?.find((c) => c.id === editingId)?.cover_media_id ?? null;
       try {
         const asset = await uploadMedia({ coupleId: coupleId!, memoryId: null, file: coverFile, userId: user.id });
         await replaceMediaReference({

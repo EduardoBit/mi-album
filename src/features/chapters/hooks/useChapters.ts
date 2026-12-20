@@ -26,20 +26,20 @@ export function useChapters() {
 
   const create = useMutation({
     mutationFn: createChapter,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['chapters'] }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['chapters', coupleId] }),
   });
   const update = useMutation({
     mutationFn: ({ id, input }: { id: string; input: Parameters<typeof updateChapter>[1] }) =>
       updateChapter(id, input),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['chapters'] }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['chapters', coupleId] }),
   });
   const remove = useMutation({
     mutationFn: deleteChapter,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['chapters'] }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['chapters', coupleId] }),
   });
   const reorder = useMutation({
     mutationFn: reorderChapters,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['chapters'] }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['chapters', coupleId] }),
   });
   const countMedia = useCallback(async (chapterId: string): Promise<{ memories: number; photos: number }> => {
     return countMediaByChapter(chapterId);
