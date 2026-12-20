@@ -8,6 +8,16 @@ import { useAuth } from '@/features/auth/hooks/useAuth';
 import { useTrips } from '@/features/trips/hooks/useTrips';
 import { getSupabaseClient } from '@/lib/supabase/client';
 import type { Memory } from '@/features/memories/types/memory.types';
+import { format } from 'date-fns';
+import { es } from 'date-fns/locale';
+
+function formatDateShortES(value: string): string {
+  try {
+    return format(new Date(`${value}T00:00:00`), 'd MMM', { locale: es });
+  } catch {
+    return value;
+  }
+}
 
 export function TripGallery({ tripId, coverMediaId }: { tripId: string; coverMediaId?: string | null }) {
   const { data: home } = useQuery({ queryKey: ['home-data'], queryFn: getHomeData });
@@ -115,7 +125,7 @@ export function TripGallery({ tripId, coverMediaId }: { tripId: string; coverMed
       <div>
         <h3 className="text-sm font-medium text-text mb-2">Fotos del viaje</h3>
         {directPhotos.length > 0 ? (
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-3 gap-2 mb-4">
             {directPhotos.map((p) => (
               <div key={p.id} className="space-y-1">
                 <img src={p.url} alt="" className="rounded-lg object-cover aspect-square w-full" />
@@ -136,7 +146,7 @@ export function TripGallery({ tripId, coverMediaId }: { tripId: string; coverMed
         ) : (
           <p className="text-sm text-muted italic">Sin fotos directas todavía. Sube una sin crear un recuerdo.</p>
         )}
-        <label className={`inline-block mt-2 rounded-lg bg-secondary text-surface px-3 py-1.5 text-xs font-medium cursor-pointer hover:opacity-90 ${uploading ? 'opacity-60 pointer-events-none' : ''}`}>
+        <label className={`inline-block mt-2 rounded-lg bg-[#B08D57] text-[#FAF8F5] px-3 py-1.5 text-xs font-medium cursor-pointer hover:bg-[#9A7A4E] ${uploading ? 'opacity-60 pointer-events-none' : ''}`}>
           {uploading ? 'Subiendo…' : 'Añadir foto'}
           <input
             type="file"
@@ -152,7 +162,7 @@ export function TripGallery({ tripId, coverMediaId }: { tripId: string; coverMed
       <div>
         <h3 className="text-sm font-medium text-text mb-2">Fotografías de los recuerdos</h3>
         {memoryOnlyPhotos.length > 0 ? (
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-3 gap-2 mb-4">
             {memoryOnlyPhotos.map((p) => (
               <div key={p.id} className="space-y-1">
                 <img src={p.url} alt="" className="rounded-lg object-cover aspect-square w-full" />
@@ -186,7 +196,7 @@ export function TripGallery({ tripId, coverMediaId }: { tripId: string; coverMed
         <ul className="space-y-1">
           {associated.map((m) => (
             <li key={m.id} className="flex items-center justify-between text-sm">
-              <span className="text-text">{m.title} <span className="text-muted text-xs">({m.memory_date})</span></span>
+              <span className="text-text">{m.title} <span className="text-muted text-xs">({formatDateShortES(m.memory_date)})</span></span>
               <button onClick={() => handleDisassociate(m.id)} className="text-xs text-muted hover:text-red-600">Quitar</button>
             </li>
           ))}

@@ -54,9 +54,9 @@ export function TripCard({ trip, onDelete, onEdit, onViewGallery }: { trip: Trip
           <Pencil className="w-10 h-10" aria-hidden="true" />
         </div>
       )}
-      <div className="absolute -top-3 right-4">
-        <span className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-[10px] font-medium uppercase tracking-[0.14em] ${
-          isWishlist ? 'bg-[#B08D57] text-[#FAF8F5]' : 'bg-[#EFE9DF] text-[#3D352E]'
+      <div className="absolute top-3 right-3 z-10">
+        <span className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-[10px] font-medium uppercase tracking-[0.14em] backdrop-blur-sm ${
+          isWishlist ? 'bg-black/45 text-white' : 'bg-[#FAF7F2]/90 text-[#3D352E] border border-primary/40'
         }`}>
           {isWishlist ? 'Próximo viaje' : 'Vivido'}
         </span>

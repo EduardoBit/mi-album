@@ -116,7 +116,7 @@ export function TripForm({ initial, coupleId, onSave, onCancel }: {
   const inputClass = 'w-full min-w-0 rounded-lg border border-primary/60 px-3 py-2 bg-background';
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5 max-w-lg rounded-2xl bg-surface border border-primary/50 p-6">
+    <form onSubmit={handleSubmit} className="space-y-5 w-full rounded-2xl bg-surface border border-primary/50 p-6">
       <div className="space-y-1">
         <p className="text-[10px] font-medium tracking-[0.16em] uppercase text-[#8C7B65]">DESTINO</p>
         <input value={destination} onChange={(e) => setDestination(e.target.value)} required className={inputClass} />
@@ -163,7 +163,7 @@ export function TripForm({ initial, coupleId, onSave, onCancel }: {
           <p className="text-[10px] font-medium tracking-[0.16em] uppercase text-[#8C7B65]">ESTADO</p>
           <select value={status} onChange={(e) => setStatus(e.target.value as TripStatus)} className={inputClass}>
             <option value="visited">Ya lo vivimos</option>
-            <option value="wishlist">Por vivir (lista de deseos)</option>
+            <option value="wishlist">Lista de deseos</option>
           </select>
         </div>
       </div>
