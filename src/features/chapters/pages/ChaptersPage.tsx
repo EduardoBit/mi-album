@@ -1,5 +1,5 @@
-import { useState, useEffect, useRef } from 'react';
-import { ImagePlus } from 'lucide-react';
+import { useState, useEffect, useRef, useCallback } from 'react';
+import { ImagePlus, Plus, Trash2, X, ArrowUp, ArrowDown, Pencil } from 'lucide-react';
 import { toast } from 'sonner';
 import { useChapters } from '@/features/chapters/hooks/useChapters';
 import { countMemoriesByChapter } from '@/features/chapters/services/chapters.service';
@@ -8,114 +8,194 @@ import { getSignedUrl, uploadMedia, deleteMediaAsset } from '@/features/memories
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { PageContainer } from '@/components/layout/PageContainer';
 
-const TEMPLATE = [
-  'El comienzo',
-  'Nuestras primeras veces',
-  'Nuestra historia',
-  'Aventuras juntos',
-  'Pequeños momentos',
-  'Hasta hoy',
-];
+const COVER_MIME = ['image/jpeg', 'image/png', 'image/webp'];
+const MAX_COVER_SIZE = 15 * 1024 * 1024;
+
+function formatDateES(value: string): string {
+  try {
+    return new Date(`${value}T00:00:00`).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' });
+  } catch {
+    return value;
+  }
+}
+
+function CoverPreview({ coverUrl, onRemove, onSelect, uploading, file }: {
+  coverUrl: string | null;
+  onRemove: () => void;
+  onSelect: (file: File) => void;
+  uploading: boolean;
+  file: File | null;
+}) {
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const handleSelectFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0] ?? null;
+    if (!f) return;
+    if (!COVER_MIME.includes(f.type)) { toast.error('Formato no permitido. Usa JPG, PNG o WebP.'); return; }
+    if (f.size > MAX_COVER_SIZE) { toast.error('La imagen supera los 15 MB.'); return; }
+    onSelect(f);
+  };
+
+  return (
+    <div className="flex items-center gap-4 flex-wrap">
+      <div className="relative w-32 h-40 rounded-lg border border-primary/60 overflow-hidden bg-[#F7F1E9]">
+        {coverUrl ? (
+          <img src={coverUrl} alt="Portada" className="w-full h-full object-cover" />
+        ) : (
+          <div className="w-full h-full flex items-center justify-center text-xs text-muted">
+            Sin portada
+          </div>
+        )}
+        {file && (
+          <button
+            onClick={onRemove}
+            className="absolute top-1 right-1 rounded-full bg-black/50 text-white px-1.5 py-0.5 text-xs hover:bg-black/70 transition-colors"
+            aria-label="Quitar fotografía"
+          >
+            <X className="w-3 h-3" aria-hidden="true" />
+          </button>
+        )}
+      </div>
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        onChange={handleSelectFile}
+        disabled={uploading}
+        className="hidden"
+      />
+      <label
+        htmlFor="chapter-cover-file"
+        className={`flex items-center gap-2 rounded-lg border border-primary/60 bg-surface px-4 py-3 text-sm font-medium text-text cursor-pointer transition-colors hover:bg-primary/20 ${uploading ? 'opacity-60 pointer-events-none' : ''}`}
+      >
+        <ImagePlus className="w-4 h-4" aria-hidden="true" />
+        {file ? 'Cambiar imagen' : 'Seleccionar fotografía'}
+      </label>
+      {file && (
+        <button
+          onClick={() => { fileInputRef.current!.value = ''; onSelect(null as unknown as File); }}
+          disabled={uploading}
+          className="rounded-lg border border-primary/60 py-2 px-3 text-sm font-medium disabled:opacity-60"
+        >
+          Cancelar
+        </button>
+      )}
+    </div>
+  );
+}
 
 export function ChaptersPage() {
   const { data: chapters, coupleId, create, update, remove, reorder } = useChapters();
   const { user } = useAuth();
-  const [title, setTitle] = useState('');
-  const [description, setDescription] = useState('');
-  const [hisPerspective, setHisPerspective] = useState('');
-  const [herPerspective, setHerPerspective] = useState('');
-  const [specialQuote, setSpecialQuote] = useState('');
+
+  const [openCreate, setOpenCreate] = useState(false);
+  const [openEdit, setOpenEdit] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [editTitle, setEditTitle] = useState('');
-  const [editDescription, setEditDescription] = useState('');
-  const [editHis, setEditHis] = useState('');
-  const [editHer, setEditHer] = useState('');
-  const [editQuote, setEditQuote] = useState('');
-  const [startDate, setStartDate] = useState('');
-  const [endDate, setEndDate] = useState('');
+
+  // Form state (shared for create and edit)
+  const [formTitle, setFormTitle] = useState('');
+  const [formDescription, setFormDescription] = useState('');
+  const [formHis, setFormHis] = useState('');
+  const [formHer, setFormHer] = useState('');
+  const [formQuote, setFormQuote] = useState('');
+  const [formStart, setFormStart] = useState('');
+  const [formEnd, setFormEnd] = useState('');
+
+  // Cover state
+  const [coverFile, setCoverFile] = useState<File | null>(null);
+  const [coverUrl, setCoverUrl] = useState<string | null>(null);
+  const [coverUploading, setCoverUploading] = useState(false);
+
+  // Delete dialog
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [memoryCount, setMemoryCount] = useState<number | null>(null);
-  const [memoryCounts, setMemoryCounts] = useState<Record<string, number>>({});
   const [reassignTo, setReassignTo] = useState<string | null>(null);
 
-  // Portada de etapa (edición)
-  const [editCoverFile, setEditCoverFile] = useState<File | null>(null);
-  const [editCoverPreview, setEditCoverPreview] = useState<string | null>(null);
-  const [editCoverUrl, setEditCoverUrl] = useState<string | null>(null);
-  const [editCoverUploading, setEditCoverUploading] = useState(false);
-  const editFileInputRef = useRef<HTMLInputElement | null>(null);
+  // Memory counts per chapter
+  const [memoryCounts, setMemoryCounts] = useState<Record<string, number>>({});
 
-  // Portada de etapa (creación)
-  const [createCoverFile, setCreateCoverFile] = useState<File | null>(null);
-  const [createCoverPreview, setCreateCoverPreview] = useState<string | null>(null);
-  const [createCoverUploading, setCreateCoverUploading] = useState(false);
-  const createFileInputRef = useRef<HTMLInputElement | null>(null);
+  // Cover URLs per chapter (resolved lazily)
+  const [coverUrls, setCoverUrls] = useState<Record<string, string>>({});
 
   useEffect(() => {
     if (!chapters) return;
     chapters.forEach(async (ch) => {
       const c = await countMemoriesByChapter(ch.id);
       setMemoryCounts((prev) => ({ ...prev, [ch.id]: c }));
+      if (ch.cover_media_id && !coverUrls[ch.id]) {
+        let cancelled = false;
+        (async () => {
+          const supabase = getSupabaseClient();
+          const { data: media } = await supabase
+            .from('media_assets')
+            .select('storage_path')
+            .eq('id', ch.cover_media_id)
+            .maybeSingle();
+          if (!media?.storage_path || cancelled) return;
+          const url = await getSignedUrl(media.storage_path).catch(() => null);
+          if (!cancelled && url) setCoverUrls((prev) => ({ ...prev, [ch.id]: url }));
+        })();
+        return () => { cancelled = true; };
+      }
     });
-  }, [chapters]);
+  }, [chapters, coverUrls]);
 
-  useEffect(() => {
-    setEditCoverUrl(null);
-    if (!editingId || !chapters) return;
-    const ch = chapters.find((c) => c.id === editingId);
-    if (ch?.cover_media_id) {
-      let cancelled = false;
-      (async () => {
-        const supabase = getSupabaseClient();
-        const { data: media } = await supabase
-          .from('media_assets')
-          .select('storage_path')
-          .eq('id', ch.cover_media_id)
-          .maybeSingle();
-        if (!media?.storage_path) return;
-        const url = await getSignedUrl(media.storage_path);
-        if (!cancelled) setEditCoverUrl(url);
-      })();
-      return () => { /* noop */ };
-    }
-  }, [editingId, chapters]);
+  const openCreateModal = () => {
+    setFormTitle(''); setFormDescription(''); setFormHis(''); setFormHer(''); setFormQuote('');
+    setFormStart(''); setFormEnd('');
+    setCoverFile(null); setCoverUrl(null);
+    setOpenCreate(true);
+  };
 
-  useEffect(() => {
-    if (!editCoverFile) { setEditCoverPreview(null); return; }
-    const url = URL.createObjectURL(editCoverFile);
-    setEditCoverPreview(url);
-    return () => URL.revokeObjectURL(url);
-  }, [editCoverFile]);
+  const openEditModal = (ch: {
+    id: string; title: string; description: string | null;
+    his_perspective?: string | null; her_perspective?: string | null;
+    special_quote?: string | null; cover_media_id: string | null;
+    start_date?: string | null; end_date?: string | null;
+  }) => {
+    setEditingId(ch.id);
+    setFormTitle(ch.title);
+    setFormDescription(ch.description ?? '');
+    setFormHis(ch.his_perspective ?? '');
+    setFormHer(ch.her_perspective ?? '');
+    setFormQuote(ch.special_quote ?? '');
+    setFormStart(ch.start_date ?? '');
+    setFormEnd(ch.end_date ?? '');
+    setCoverFile(null);
+    setCoverUrl(ch.cover_media_id ? coverUrls[ch.id] ?? null : null);
+    setOpenEdit(true);
+  };
 
-  useEffect(() => {
-    if (!createCoverFile) { setCreateCoverPreview(null); return; }
-    const url = URL.createObjectURL(createCoverFile);
-    setCreateCoverPreview(url);
-    return () => URL.revokeObjectURL(url);
-  }, [createCoverFile]);
+  const closeModal = () => {
+    setOpenCreate(false);
+    setOpenEdit(false);
+    setEditingId(null);
+    setFormTitle(''); setFormDescription(''); setFormHis(''); setFormHer(''); setFormQuote('');
+    setFormStart(''); setFormEnd('');
+    setCoverFile(null); setCoverUrl(null);
+  };
 
-  const handleCreate = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!coupleId || !title.trim()) return;
+    if (!coupleId || !formTitle.trim()) return;
     const chapter = await create.mutateAsync({
       couple_id: coupleId,
-      title: title.trim(),
-      description: description.trim() || null,
-      his_perspective: hisPerspective.trim() || null,
-      her_perspective: herPerspective.trim() || null,
-      special_quote: specialQuote.trim() || null,
-      start_date: startDate || null,
-      end_date: endDate || null,
+      title: formTitle.trim(),
+      description: formDescription.trim() || null,
+      his_perspective: formHis.trim() || null,
+      her_perspective: formHer.trim() || null,
+      special_quote: formQuote.trim() || null,
+      start_date: formStart || null,
+      end_date: formEnd || null,
       position: chapters?.length ?? 0,
     });
-    if (createCoverFile && user) {
-      setCreateCoverUploading(true);
+    if (coverFile && user) {
+      setCoverUploading(true);
       let createdCover: { id: string; storage_path: string } | null = null;
       try {
-        const asset = await uploadMedia({ coupleId, memoryId: null, file: createCoverFile, userId: user.id });
+        const asset = await uploadMedia({ coupleId, memoryId: null, file: coverFile, userId: user.id });
         createdCover = { id: asset.id, storage_path: asset.storage_path };
         await update.mutateAsync({ id: chapter.id, input: { cover_media_id: asset.id } });
-        handleCancelCreateCover();
         toast.success('Fotografía de portada guardada');
       } catch (err) {
         if (createdCover) {
@@ -123,113 +203,56 @@ export function ChaptersPage() {
         }
         toast.error(err instanceof Error ? err.message : 'No se pudo guardar la portada');
       } finally {
-        setCreateCoverUploading(false);
+        setCoverUploading(false);
       }
     }
-    setTitle('');
-    setDescription('');
-    setHisPerspective('');
-    setHerPerspective('');
-    setSpecialQuote('');
-    setStartDate('');
-    setEndDate('');
+    closeModal();
   };
 
-  const handleTemplate = async () => {
-    if (!coupleId) return;
-    for (let i = 0; i < TEMPLATE.length; i++) {
-      await create.mutateAsync({
-        couple_id: coupleId,
-        title: TEMPLATE[i],
-        position: (chapters?.length ?? 0) + i,
-      });
-    }
-  };
-
-  const startEdit = (ch: { id: string; title: string; description: string | null; his_perspective?: string | null; her_perspective?: string | null; special_quote?: string | null; cover_media_id: string | null }) => {
-    setEditingId(ch.id);
-    setEditTitle(ch.title);
-    setEditDescription(ch.description ?? '');
-    setEditHis(ch.his_perspective ?? '');
-    setEditHer(ch.her_perspective ?? '');
-    setEditQuote(ch.special_quote ?? '');
-    setEditCoverFile(null);
-    setEditCoverPreview(null);
-  };
-
-  const saveEdit = async () => {
-    if (!editingId || !editTitle.trim()) return;
+  const handleSaveEdit = async () => {
+    if (!editingId || !formTitle.trim() || !coupleId) return;
     await update.mutateAsync({
       id: editingId,
       input: {
-        title: editTitle.trim(),
-        description: editDescription.trim() || null,
-        his_perspective: editHis.trim() || null,
-        her_perspective: editHer.trim() || null,
-        special_quote: editQuote.trim() || null,
+        title: formTitle.trim(),
+        description: formDescription.trim() || null,
+        his_perspective: formHis.trim() || null,
+        her_perspective: formHer.trim() || null,
+        special_quote: formQuote.trim() || null,
+        start_date: formStart || null,
+        end_date: formEnd || null,
       },
     });
-    setEditingId(null);
-  };
-
-  const handleSelectEditCover = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0] ?? null;
-    if (!file) return;
-    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) { toast.error('Formato no permitido. Usa JPG, PNG o WebP.'); return; }
-    if (file.size > 15 * 1024 * 1024) { toast.error('La imagen supera los 15 MB.'); return; }
-    setEditCoverFile(file);
-  };
-
-  const handleCancelEditCover = () => {
-    setEditCoverFile(null);
-    if (editFileInputRef.current) editFileInputRef.current.value = '';
-  };
-
-  const handleSaveEditCover = async () => {
-    if (!editCoverFile || !coupleId || !user || editCoverUploading) return;
-    setEditCoverUploading(true);
-    let created: { id: string; storage_path: string } | null = null;
-    try {
-      const asset = await uploadMedia({ coupleId, memoryId: null, file: editCoverFile, userId: user.id });
-      created = { id: asset.id, storage_path: asset.storage_path };
-      await update.mutateAsync({ id: editingId!, input: { cover_media_id: asset.id } });
-      handleCancelEditCover();
-      toast.success('Fotografía de portada actualizada');
-    } catch (err) {
-      if (created) {
-        try { await deleteMediaAsset(created.id, created.storage_path); } catch { /* noop */ }
+    if (coverFile && user) {
+      setCoverUploading(true);
+      let created: { id: string; storage_path: string } | null = null;
+      try {
+        const asset = await uploadMedia({ coupleId: coupleId!, memoryId: null, file: coverFile, userId: user.id });
+        created = { id: asset.id, storage_path: asset.storage_path };
+        await update.mutateAsync({ id: editingId, input: { cover_media_id: asset.id } });
+        toast.success('Fotografía de portada actualizada');
+      } catch (err) {
+        if (created) {
+          try { await deleteMediaAsset(created.id, created.storage_path); } catch { /* noop */ }
+        }
+        toast.error(err instanceof Error ? err.message : 'No se pudo guardar la portada');
+      } finally {
+        setCoverUploading(false);
       }
-      toast.error(err instanceof Error ? err.message : 'No se pudo guardar la portada');
-    } finally {
-      setEditCoverUploading(false);
     }
+    closeModal();
   };
 
-  const handleRemoveEditCover = async () => {
-    if (!editingId || !coupleId || editCoverUploading) return;
-    setEditCoverUploading(true);
-    try {
-      await update.mutateAsync({ id: editingId, input: { cover_media_id: null } });
-      setEditCoverUrl(null);
-      toast.success('Fotografía de portada eliminada');
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'No se pudo quitar la portada');
-    } finally {
-      setEditCoverUploading(false);
-    }
-  };
-
-  const handleSelectCreateCover = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleSelectCover = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0] ?? null;
     if (!file) return;
-    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) { toast.error('Formato no permitido. Usa JPG, PNG o WebP.'); return; }
-    if (file.size > 15 * 1024 * 1024) { toast.error('La imagen supera los 15 MB.'); return; }
-    setCreateCoverFile(file);
+    if (!COVER_MIME.includes(file.type)) { toast.error('Formato no permitido. Usa JPG, PNG o WebP.'); return; }
+    if (file.size > MAX_COVER_SIZE) { toast.error('La imagen supera los 15 MB.'); return; }
+    setCoverFile(file);
   };
 
-  const handleCancelCreateCover = () => {
-    setCreateCoverFile(null);
-    if (createFileInputRef.current) createFileInputRef.current.value = '';
+  const handleRemoveCover = () => {
+    setCoverFile(null);
   };
 
   const handleDeleteClick = async (id: string) => {
@@ -251,7 +274,7 @@ export function ChaptersPage() {
     setReassignTo(null);
   };
 
-  const moveChapter = async (index: number, direction: -1 | 1) => {
+  const moveChapter = useCallback(async (index: number, direction: -1 | 1) => {
     if (!chapters) return;
     const newIndex = index + direction;
     if (newIndex < 0 || newIndex >= chapters.length) return;
@@ -259,221 +282,213 @@ export function ChaptersPage() {
     const [moved] = ordered.splice(index, 1);
     ordered.splice(newIndex, 0, moved);
     await reorder.mutateAsync(ordered.map((c) => c.id));
+  }, [chapters, reorder]);
+
+  const chapterCountText = (count: number) => count === 1 ? '1 recuerdo' : `${count} recuerdos`;
+
+  const dateRange = (ch: { start_date: string | null; end_date: string | null }) => {
+    if (!ch.start_date && !ch.end_date) return null;
+    if (ch.start_date && ch.end_date) return `${formatDateES(ch.start_date)} — ${formatDateES(ch.end_date)}`;
+    if (ch.start_date && !ch.end_date) return `Desde ${formatDateES(ch.start_date)}`;
+    return `Hasta ${formatDateES(ch.end_date!)}`;
   };
 
   return (
     <PageContainer>
-      <h1 className="font-display text-2xl font-semibold text-text mb-6">Etapas de nuestra historia</h1>
-
-      <div className="mb-4">
-        <button onClick={handleTemplate} className="text-sm text-secondary hover:underline">
-          Crear plantilla sugerida
+      <div className="flex items-center justify-between mb-6">
+        <h1 className="font-display text-2xl font-semibold text-text">Etapas de nuestra historia</h1>
+        <button
+          onClick={openCreateModal}
+          className="inline-flex items-center gap-2 rounded-full bg-[#B08D57] text-[#FAF8F5] px-5 py-2.5 text-sm font-medium shadow-md hover:bg-[#9A7A4E] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B08D57]"
+        >
+          <Plus className="w-4 h-4" aria-hidden="true" />
+          Nueva etapa
         </button>
       </div>
 
-      <form onSubmit={handleCreate} className="mb-8 space-y-3 max-w-md">
-        <input
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          placeholder="Título de la etapa"
-          required
-          className="w-full rounded-lg border border-primary/60 px-3 py-2 bg-background"
-        />
-        <textarea
-          value={description}
-          onChange={(e) => setDescription(e.target.value)}
-          placeholder="Relato del momento (Nuestra historia)"
-          className="w-full rounded-lg border border-primary/60 px-3 py-2 bg-background"
-        />
-        <textarea
-          value={hisPerspective}
-          onChange={(e) => setHisPerspective(e.target.value)}
-          placeholder="Versión de él (opcional)"
-          className="w-full rounded-lg border border-primary/60 px-3 py-2 bg-background"
-        />
-        <textarea
-          value={herPerspective}
-          onChange={(e) => setHerPerspective(e.target.value)}
-          placeholder="Versión de ella (opcional)"
-          className="w-full rounded-lg border border-primary/60 px-3 py-2 bg-background"
-        />
-        <input
-          value={specialQuote}
-          onChange={(e) => setSpecialQuote(e.target.value)}
-          placeholder="Frase especial que se dijeron (opcional)"
-          className="w-full rounded-lg border border-primary/60 px-3 py-2 bg-background"
-        />
-        <div className="flex gap-2">
-          <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="flex-1 rounded-lg border border-primary/60 px-3 py-2 bg-background" />
-          <input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} className="flex-1 rounded-lg border border-primary/60 px-3 py-2 bg-background" />
+      {chapters?.length === 0 ? (
+        <div className="flex flex-col items-center justify-center text-center py-20">
+          <Pencil className="w-10 h-10 text-[#B08D57]/40 mb-3" aria-hidden="true" />
+          <p className="text-center text-[#8C7B65]">Aún no hay etapas. Crea la primera para comenzar tu historia.</p>
         </div>
-        <div className="space-y-2">
-          <h3 className="text-[10px] tracking-[0.2em] uppercase text-secondary mb-1">Fotografía de portada (opcional)</h3>
-          <div className="flex justify-center">
-            {createCoverPreview ? (
-              <img src={createCoverPreview} alt="Vista previa de portada" className="w-32 aspect-[3/4] object-cover rounded-lg border border-primary/60" />
-            ) : (
-              <div className="w-32 aspect-[3/4] flex items-center justify-center rounded-lg border border-dashed border-primary/60 text-xs text-muted">
-                Sin portada
-              </div>
-            )}
-          </div>
-          <input
-            ref={createFileInputRef}
-            id="chapter-create-cover-file"
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            onChange={handleSelectCreateCover}
-            disabled={createCoverUploading}
-            className="hidden"
-          />
-          <label
-            htmlFor="chapter-create-cover-file"
-            className={`flex items-center justify-center gap-2 w-full rounded-lg border border-primary/60 bg-surface px-4 py-3 text-sm font-medium text-text cursor-pointer transition-colors hover:bg-primary/20 ${createCoverUploading ? 'opacity-60 pointer-events-none' : ''}`}
-          >
-            <ImagePlus className="w-4 h-4" aria-hidden="true" />
-            {createCoverFile ? 'Cambiar imagen seleccionada' : 'Seleccionar fotografía'}
-          </label>
-          {createCoverFile && (
-            <div className="space-y-2">
-              <p className="text-xs text-muted truncate">{createCoverFile.name}</p>
-              <div className="flex gap-2">
-                <button onClick={handleCancelCreateCover} disabled={createCoverUploading} className="flex-1 rounded-lg border border-primary/60 py-2 text-sm font-medium disabled:opacity-60">
-                  Cancelar
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
-        <button type="submit" className="rounded-lg bg-secondary text-surface px-4 py-2 font-medium">
-          Crear etapa
-        </button>
-      </form>
-
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {chapters?.map((ch, idx) => (
-          <div key={ch.id} className="rounded-2xl bg-surface border border-primary/50 p-5 space-y-2">
-            {editingId === ch.id ? (
-              <div className="space-y-2">
-                <input
-                  value={editTitle}
-                  onChange={(e) => setEditTitle(e.target.value)}
-                  className="w-full rounded-lg border border-primary/60 px-3 py-2 bg-background"
-                />
-                <textarea
-                  value={editDescription}
-                  onChange={(e) => setEditDescription(e.target.value)}
-                  placeholder="Relato del momento (Nuestra historia)"
-                  className="w-full rounded-lg border border-primary/60 px-3 py-2 bg-background"
-                />
-                <textarea
-                  value={editHis}
-                  onChange={(e) => setEditHis(e.target.value)}
-                  placeholder="Versión de él (opcional)"
-                  className="w-full rounded-lg border border-primary/60 px-3 py-2 bg-background"
-                />
-                <textarea
-                  value={editHer}
-                  onChange={(e) => setEditHer(e.target.value)}
-                  placeholder="Versión de ella (opcional)"
-                  className="w-full rounded-lg border border-primary/60 px-3 py-2 bg-background"
-                />
-                <input
-                  value={editQuote}
-                  onChange={(e) => setEditQuote(e.target.value)}
-                  placeholder="Frase especial (opcional)"
-                  className="w-full rounded-lg border border-primary/60 px-3 py-2 bg-background"
-                />
-                <div className="flex gap-2">
-                  <button onClick={saveEdit} className="rounded-lg bg-secondary text-surface px-3 py-1 text-sm">Guardar</button>
-                  <button onClick={() => setEditingId(null)} className="rounded-lg border border-primary/60 px-3 py-1 text-sm">Cancelar</button>
-                </div>
-                <div className="space-y-2 border-t border-primary/40 pt-3 mt-2">
-                  <h3 className="text-[10px] tracking-[0.2em] uppercase text-secondary mb-1">Fotografía de portada</h3>
-                  <div className="flex justify-center">
-                    {editCoverPreview ? (
-                      <img src={editCoverPreview} alt="Vista previa de portada" className="w-32 aspect-[3/4] object-cover rounded-lg border border-primary/60" />
-                    ) : editCoverUrl ? (
-                      <img src={editCoverUrl} alt="Portada actual" className="w-32 aspect-[3/4] object-cover rounded-lg border border-primary/60" />
-                    ) : (
-                      <div className="w-32 aspect-[3/4] flex items-center justify-center rounded-lg border border-dashed border-primary/60 text-xs text-muted">
-                        Sin portada
-                      </div>
-                    )}
+      ) : (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {chapters!.map((ch, idx) => (
+            <div key={ch.id} className="rounded-2xl bg-surface border border-primary/50 p-5 flex flex-col">
+              <div className="relative -mt-5 -mx-5 h-24 md:h-32 rounded-t-lg overflow-hidden">
+                {coverUrls[ch.id] ? (
+                  <img src={coverUrls[ch.id]} alt="Portada" className="w-full h-full object-cover" />
+                ) : (
+                  <div className="w-full h-full bg-[#F7F1E9] flex items-center justify-center text-[#B08D57]/30">
+                    <Pencil className="w-8 h-8" aria-hidden="true" />
                   </div>
-                  <input
-                    ref={editFileInputRef}
-                    id="chapter-edit-cover-file"
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
-                    onChange={handleSelectEditCover}
-                    disabled={editCoverUploading}
-                    className="hidden"
-                  />
-                  <label
-                    htmlFor="chapter-edit-cover-file"
-                    className={`flex items-center justify-center gap-2 w-full rounded-lg border border-primary/60 bg-surface px-4 py-3 text-sm font-medium text-text cursor-pointer transition-colors hover:bg-primary/20 ${editCoverUploading ? 'opacity-60 pointer-events-none' : ''}`}
-                  >
-                    <ImagePlus className="w-4 h-4" aria-hidden="true" />
-                    {editCoverFile ? 'Cambiar imagen seleccionada' : 'Seleccionar fotografía'}
-                  </label>
-                  {editCoverFile && (
-                    <div className="space-y-2">
-                      <p className="text-xs text-muted truncate">{editCoverFile.name}</p>
-                      <div className="flex gap-2">
-                        <button onClick={handleSaveEditCover} disabled={editCoverUploading} className="flex-1 rounded-lg bg-secondary text-surface py-2 text-sm font-medium disabled:opacity-60">
-                          {editCoverUploading ? 'Subiendo…' : 'Guardar portada'}
-                        </button>
-                        <button onClick={handleCancelEditCover} disabled={editCoverUploading} className="flex-1 rounded-lg border border-primary/60 py-2 text-sm font-medium disabled:opacity-60">
-                          Cancelar
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                  {!editCoverFile && editCoverUrl && (
-                    <button onClick={handleRemoveEditCover} disabled={editCoverUploading} className="w-full rounded-lg border border-primary/60 py-2 text-sm font-medium disabled:opacity-60">
-                      Quitar fotografía
-                    </button>
-                  )}
-                </div>
+                )}
               </div>
-            ) : (
-              <>
-                <div className="flex items-start justify-between gap-2">
+              <div className="flex-1 flex flex-col">
+                <div className="flex items-start justify-between gap-2 mb-1">
                   <div>
-                    <p className="text-xs text-muted uppercase tracking-wide mb-1">Etapa {idx + 1}</p>
+                    <p className="text-xs text-muted uppercase tracking-wide">Etapa {idx + 1}</p>
                     <h2 className="font-display text-lg font-semibold text-text">{ch.title}</h2>
                   </div>
                   <div className="flex gap-1">
-                    <button onClick={() => moveChapter(idx, -1)} className="text-xs text-muted hover:text-text" disabled={idx === 0}>↑</button>
-                    <button onClick={() => moveChapter(idx, 1)} className="text-xs text-muted hover:text-text" disabled={idx === (chapters?.length ?? 0) - 1}>↓</button>
-                    <button onClick={() => startEdit(ch)} className="text-xs text-muted hover:text-text">Editar</button>
-                    <button onClick={() => handleDeleteClick(ch.id)} className="text-xs text-muted hover:text-red-600">Eliminar</button>
+                    <button onClick={() => moveChapter(idx, -1)} className="text-xs text-muted hover:text-text p-1.5" disabled={idx === 0} aria-label="Subir">
+                      <ArrowUp className="w-3 h-3" aria-hidden="true" />
+                    </button>
+                    <button onClick={() => moveChapter(idx, 1)} className="text-xs text-muted hover:text-text p-1.5" disabled={idx === (chapters!.length ?? 0) - 1} aria-label="Bajar">
+                      <ArrowDown className="w-3 h-3" aria-hidden="true" />
+                    </button>
+                    <button onClick={() => openEditModal(ch)} className="text-xs text-[#B08D57] hover:text-[#9A7A4E] hover:underline p-1.5">
+                      <Pencil className="w-3 h-3" aria-hidden="true" />
+                    </button>
+                    <button onClick={() => handleDeleteClick(ch.id)} className="text-xs text-muted hover:text-red-600 p-1.5" aria-label="Eliminar">
+                      <Trash2 className="w-3 h-3" aria-hidden="true" />
+                    </button>
                   </div>
                 </div>
-                {ch.description && <p className="text-sm text-secondary">{ch.description}</p>}
-                {(ch.start_date || ch.end_date) && (
-                  <p className="text-xs text-muted">
-                    {ch.start_date ?? ''}{ch.start_date && ch.end_date ? ' — ' : ''}{ch.end_date ?? ''}
-                  </p>
+                {ch.description && (
+                  <p className="text-sm text-secondary line-clamp-2">{ch.description}</p>
                 )}
-                <p className="text-xs text-muted">{memoryCounts[ch.id] ?? 0} recuerdo(s)</p>
-              </>
-            )}
+                {dateRange(ch) && (
+                  <p className="text-xs text-muted">{dateRange(ch)}</p>
+                )}
+                <p className="text-xs text-muted mt-auto">{chapterCountText(memoryCounts[ch.id] ?? 0)}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Create / Edit Modal */}
+      {(openCreate || openEdit) && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
+          <div className="bg-[#FAF7F2] border border-[#EAE3D8] rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-xl">
+            <div className="p-6 border-b border-[#EAE3D8] flex items-center justify-between">
+              <h2 className="font-display text-lg font-semibold text-[#3D352E]">
+                {openEdit ? 'Editar etapa' : 'Nueva etapa'}
+              </h2>
+              <button onClick={closeModal} className="text-[#A89A89] hover:text-[#3D352E] p-2 rounded-md hover:bg-[#EFE9DF]">
+                <X className="w-5 h-5" aria-hidden="true" />
+              </button>
+            </div>
+            <form onSubmit={openEdit ? handleSaveEdit : handleSubmit} className="p-6 space-y-5">
+              <div className="space-y-2">
+                <label className="text-xs font-medium text-[#3D352E] uppercase tracking-[0.15em]">Título de la etapa</label>
+                <input
+                  value={formTitle}
+                  onChange={(e) => setFormTitle(e.target.value)}
+                  required
+                  className="w-full rounded-lg border border-primary/60 px-3 py-2 bg-background"
+                />
+              </div>
+              <div className="space-y-2">
+                <label className="text-xs font-medium text-[#3D352E] uppercase tracking-[0.15em]">Relato del momento</label>
+                <textarea
+                  value={formDescription}
+                  onChange={(e) => setFormDescription(e.target.value)}
+                  rows={3}
+                  className="w-full rounded-lg border border-primary/60 px-3 py-2 bg-background"
+                />
+              </div>
+              <div className="space-y-2">
+                <label className="text-xs font-medium text-[#3D352E] uppercase tracking-[0.15em]">Versión de él (opcional)</label>
+                <textarea
+                  value={formHis}
+                  onChange={(e) => setFormHis(e.target.value)}
+                  rows={3}
+                  className="w-full rounded-lg border border-primary/60 px-3 py-2 bg-background"
+                />
+              </div>
+              <div className="space-y-2">
+                <label className="text-xs font-medium text-[#3D352E] uppercase tracking-[0.15em]">Versión de ella (opcional)</label>
+                <textarea
+                  value={formHer}
+                  onChange={(e) => setFormHer(e.target.value)}
+                  rows={3}
+                  className="w-full rounded-lg border border-primary/60 px-3 py-2 bg-background"
+                />
+              </div>
+              <div className="space-y-2">
+                <label className="text-xs font-medium text-[#3D352E] uppercase tracking-[0.15em]">Frase especial (opcional)</label>
+                <input
+                  value={formQuote}
+                  onChange={(e) => setFormQuote(e.target.value)}
+                  className="w-full rounded-lg border border-primary/60 px-3 py-2 bg-background"
+                />
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <label className="text-xs font-medium text-[#3D352E] uppercase tracking-[0.15em]">Fecha de inicio</label>
+                  <input
+                    type="date"
+                    value={formStart}
+                    onChange={(e) => setFormStart(e.target.value)}
+                    className="w-full rounded-lg border border-primary/60 px-3 py-2 bg-background"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <label className="text-xs font-medium text-[#3D352E] uppercase tracking-[0.15em]">Fecha de fin (opcional)</label>
+                  <input
+                    type="date"
+                    value={formEnd}
+                    onChange={(e) => setFormEnd(e.target.value)}
+                    className="w-full rounded-lg border border-primary/60 px-3 py-2 bg-background"
+                  />
+                </div>
+              </div>
+              <div className="space-y-3 border-t border-[#EAE3D8] pt-5">
+                <div className="flex items-center justify-between gap-4">
+                  <div>
+                    <p className="text-xs font-medium text-[#3D352E] uppercase tracking-[0.15em]">Fotografía de portada (opcional)</p>
+                  </div>
+                </div>
+                <CoverPreview
+                  coverUrl={coverUrl}
+                  onRemove={handleRemoveCover}
+                  onSelect={setCoverFile}
+                  uploading={coverUploading}
+                  file={coverFile}
+                />
+                <input
+                  ref={useRef<HTMLInputElement>(null)}
+                  id="chapter-cover-file"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={handleSelectCover}
+                  disabled={coverUploading}
+                  className="hidden"
+                />
+              </div>
+              <div className="flex gap-3 pt-4 border-t border-[#EAE3D8]">
+                <button
+                  type="button"
+                  onClick={closeModal}
+                  className="flex-1 rounded-lg border border-primary/60 py-2.5 text-sm font-medium text-[#6E6255] hover:bg-[#F3EFE9] transition-colors"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  disabled={coverUploading}
+                  className="flex-1 rounded-lg bg-[#B08D57] text-[#FAF8F5] py-2.5 text-sm font-medium shadow-md hover:bg-[#9A7A4E] disabled:opacity-60 transition-colors"
+                >
+                  {coverUploading ? 'Guardando…' : openEdit ? 'Guardar cambios' : 'Crear etapa'}
+                </button>
+              </div>
+            </form>
           </div>
-        ))}
-      </div>
+        </div>
+      )}
 
       {deletingId && (
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
-          <div className="bg-surface rounded-2xl p-6 max-w-sm w-full mx-4 space-y-4">
-                    <h3 className="font-display text-lg font-semibold text-text">Eliminar etapa</h3>
+          <div className="bg-[#FAF7F2] border border-[#EAE3D8] rounded-2xl p-6 max-w-sm w-full mx-4 space-y-4">
+            <h3 className="font-display text-lg font-semibold text-[#3D352E]">Eliminar etapa</h3>
             {memoryCount && memoryCount > 0 ? (
               <>
                 <p className="text-sm text-secondary">
-                  Esta etapa contiene {memoryCount} recuerdo(s).
+                  Esta etapa contiene {chapterCountText(memoryCount)}.
                 </p>
-                <label className="block text-sm text-text">
+                <label className="block text-sm text-[#3D352E]">
                   Reasignar recuerdos a:
                   <select
                     value={reassignTo ?? ''}
@@ -491,10 +506,10 @@ export function ChaptersPage() {
               <p className="text-sm text-secondary">La etapa está vacía.</p>
             )}
             <div className="flex gap-3">
-              <button onClick={() => { setDeletingId(null); setMemoryCount(null); setReassignTo(null); }} className="flex-1 rounded-lg border border-primary/60 py-2 text-sm">
+              <button onClick={() => { setDeletingId(null); setMemoryCount(null); setReassignTo(null); }} className="flex-1 rounded-lg border border-primary/60 py-2 text-sm text-[#6E6255]">
                 Cancelar
               </button>
-              <button onClick={handleDeleteConfirm} className="flex-1 rounded-lg bg-red-600 text-white py-2 text-sm">
+              <button onClick={handleDeleteConfirm} className="flex-1 rounded-lg bg-[#9A7A4E] text-white py-2 text-sm">
                 Eliminar
               </button>
             </div>
