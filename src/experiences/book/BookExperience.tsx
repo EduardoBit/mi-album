@@ -81,6 +81,7 @@ export function BookExperience() {
   const [lightboxImage, setLightboxImage] = useState<string | null>(null);
   const effectiveLightboxId = lightboxMemoryId;
   const touchStart = useRef<{ x: number; y: number } | null>(null);
+  const prevSection = useRef<string | null>(null);
 
   const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
     touchStart.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
@@ -120,6 +121,14 @@ export function BookExperience() {
     })();
     return () => { cancelled = true; };
   }, [effectiveLightboxId]);
+
+  // Reiniciar scroll al cambiar de sección para que cada sección inicie desde su encabezado
+  useEffect(() => {
+    if (prevSection.current !== section) {
+      prevSection.current = section;
+      window.scrollTo(0, 0);
+    }
+  }, [section]);
 
   if (!isBookOpen) {
     return (
