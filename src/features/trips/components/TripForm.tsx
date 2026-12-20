@@ -57,7 +57,6 @@ export function TripForm({ initial, coupleId, onSave, onCancel }: {
       if (!cancelled) setThumbs(next);
     })();
     return () => { cancelled = true; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [candidateIds]);
 
   const handleFiles = (files: FileList | null) => {
@@ -114,63 +113,101 @@ export function TripForm({ initial, coupleId, onSave, onCancel }: {
     }
   };
 
+  const inputClass = 'w-full min-w-0 rounded-lg border border-primary/60 px-3 py-2 bg-background';
+
   return (
-    <form onSubmit={handleSubmit} className="space-y-3 max-w-lg rounded-2xl bg-surface border border-primary/50 p-6">
-      <input value={destination} onChange={(e) => setDestination(e.target.value)} placeholder="Destino" required className="w-full rounded-lg border border-primary/60 px-3 py-2 bg-background" />
-      <textarea value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Descripción" className="w-full rounded-lg border border-primary/60 px-3 py-2 bg-background" />
-      <div className="flex gap-2">
-        <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="flex-1 rounded-lg border border-primary/60 px-3 py-2 bg-background" />
-        <input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} className="flex-1 rounded-lg border border-primary/60 px-3 py-2 bg-background" />
+    <form onSubmit={handleSubmit} className="space-y-5 max-w-lg rounded-2xl bg-surface border border-primary/50 p-6">
+      <div className="space-y-1">
+        <p className="text-[10px] font-medium tracking-[0.16em] uppercase text-[#8C7B65]">DESTINO</p>
+        <input value={destination} onChange={(e) => setDestination(e.target.value)} required className={inputClass} />
       </div>
-      <input value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Nombre del lugar" className="w-full rounded-lg border border-primary/60 px-3 py-2 bg-background" />
-      <div className="flex gap-2">
-        <select value={placeType} onChange={(e) => setPlaceType(e.target.value as PlaceType | '')} className="flex-1 rounded-lg border border-primary/60 px-3 py-2 bg-background">
-          <option value="">Sin tipo de lugar</option>
-          {(Object.entries(PLACE_TYPE_LABELS) as [PlaceType, string][]).map(([value, label]) => (
-            <option key={value} value={value}>{label}</option>
-          ))}
-        </select>
-        <select value={status} onChange={(e) => setStatus(e.target.value as TripStatus)} className="flex-1 rounded-lg border border-primary/60 px-3 py-2 bg-background">
-          <option value="visited">Ya lo vivimos</option>
-          <option value="wishlist">Por vivir (lista de deseos)</option>
-        </select>
+      <div className="space-y-1">
+        <p className="text-[10px] font-medium tracking-[0.16em] uppercase text-[#8C7B65]">DESCRIPCIÓN</p>
+        <textarea value={description} onChange={(e) => setDescription(e.target.value)} className={inputClass} />
       </div>
-      <div
-        className="space-y-2 rounded-lg border border-dashed border-primary/60 p-3"
-        onDragOver={(e) => e.preventDefault()}
-        onDrop={(e) => { e.preventDefault(); handleFiles(e.dataTransfer.files); }}
-      >
-        <p className="text-sm font-medium text-text">Subir fotografías del lugar</p>
-        <p className="text-xs text-muted">Quedan vinculadas a este viaje automáticamente, sin tener que crear un recuerdo aparte.</p>
-        {photoPreviews.length > 0 && (
-          <div className="grid grid-cols-4 gap-2">
-            {photoPreviews.map((p, i) => (
-              <div key={`${p.file.name}-${i}`} className="relative">
-                <img src={p.url} alt="" className="rounded-lg object-cover aspect-square w-full" />
-                <button type="button" onClick={() => removePhoto(i)} aria-label="Quitar foto" className="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/60 text-white text-xs leading-none">×</button>
-              </div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="space-y-1">
+          <p className="text-[10px] font-medium tracking-[0.16em] uppercase text-[#8C7B65]">FECHA DE INICIO</p>
+          <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className={inputClass} />
+        </div>
+        <div className="space-y-1">
+          <p className="text-[10px] font-medium tracking-[0.16em] uppercase text-[#8C7B65]">FECHA DE FIN</p>
+          <input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} className={inputClass} />
+        </div>
+      </div>
+      <div className="space-y-1">
+        <p className="text-[10px] font-medium tracking-[0.16em] uppercase text-[#8C7B65]">LUGAR</p>
+        <input value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Nombre del lugar" className={inputClass} />
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="space-y-1">
+          <p className="text-[10px] font-medium tracking-[0.16em] uppercase text-[#8C7B65]">CIUDAD</p>
+          <input value={city} onChange={(e) => setCity(e.target.value)} placeholder="Ciudad (opcional)" className={inputClass} />
+        </div>
+        <div className="space-y-1">
+          <p className="text-[10px] font-medium tracking-[0.16em] uppercase text-[#8C7B65]">PAÍS</p>
+          <input value={country} onChange={(e) => setCountry(e.target.value)} placeholder="País (opcional)" className={inputClass} />
+        </div>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="space-y-1">
+          <p className="text-[10px] font-medium tracking-[0.16em] uppercase text-[#8C7B65]">TIPO DE LUGAR</p>
+          <select value={placeType} onChange={(e) => setPlaceType(e.target.value as PlaceType | '')} className={inputClass}>
+            <option value="">Sin tipo de lugar</option>
+            {(Object.entries(PLACE_TYPE_LABELS) as [PlaceType, string][]).map(([value, label]) => (
+              <option key={value} value={value}>{label}</option>
             ))}
-          </div>
-        )}
-        <label className="inline-block rounded-lg bg-secondary text-surface px-3 py-1.5 text-xs font-medium cursor-pointer hover:opacity-90">
-          Elegir fotos
-          <input
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            multiple
-            className="hidden"
-            onChange={(e) => { handleFiles(e.target.files); e.target.value = ''; }}
-          />
-        </label>
-        {fileError && <p className="text-xs text-red-600">{fileError}</p>}
+          </select>
+        </div>
+        <div className="space-y-1">
+          <p className="text-[10px] font-medium tracking-[0.16em] uppercase text-[#8C7B65]">ESTADO</p>
+          <select value={status} onChange={(e) => setStatus(e.target.value as TripStatus)} className={inputClass}>
+            <option value="visited">Ya lo vivimos</option>
+            <option value="wishlist">Por vivir (lista de deseos)</option>
+          </select>
+        </div>
       </div>
       <div className="space-y-2">
+        <p className="text-[10px] font-medium tracking-[0.16em] uppercase text-[#8C7B65]">FOTOGRAFÍAS DEL LUGAR</p>
+        <div
+          className="space-y-2 rounded-lg border border-dashed border-primary/60 p-3"
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={(e) => { e.preventDefault(); handleFiles(e.dataTransfer.files); }}
+        >
+          <p className="text-sm font-medium text-text">Subir fotografías del lugar</p>
+          <p className="text-xs text-muted">Quedan vinculadas a este viaje automáticamente, sin tener que crear un recuerdo aparte.</p>
+          {photoPreviews.length > 0 && (
+            <div className="grid grid-cols-4 gap-2">
+              {photoPreviews.map((p, i) => (
+                <div key={`${p.file.name}-${i}`} className="relative">
+                  <img src={p.url} alt="" className="rounded-lg object-cover aspect-square w-full" />
+                  <button type="button" onClick={() => removePhoto(i)} aria-label="Quitar foto" className="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/60 text-white text-xs leading-none">×</button>
+                </div>
+              ))}
+            </div>
+          )}
+          <label className="inline-flex items-center gap-1.5 rounded-lg bg-[#B08D57] text-[#FAF8F5] px-3 py-1.5 text-xs font-medium cursor-pointer hover:bg-[#9A7A4E]">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="w-3 h-3" aria-hidden="true"><path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" /><polyline points="13 2 13 9 20 9" /></svg>
+            Elegir fotos
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              multiple
+              className="hidden"
+              onChange={(e) => { handleFiles(e.target.files); e.target.value = ''; }}
+            />
+          </label>
+          {fileError && <p className="text-xs text-red-600">{fileError}</p>}
+        </div>
+      </div>
+      <div className="space-y-2">
+        <p className="text-[10px] font-medium tracking-[0.16em] uppercase text-[#8C7B65]">ASOCIAR RECUERDOS</p>
         <p className="text-sm font-medium text-text">O asociar recuerdos ya guardados</p>
-        <input value={memorySearch} onChange={(e) => setMemorySearch(e.target.value)} placeholder="Buscar recuerdos…" className="w-full rounded-lg border border-primary/60 px-3 py-2 bg-background" />
+        <input value={memorySearch} onChange={(e) => setMemorySearch(e.target.value)} placeholder="Buscar recuerdos…" className={inputClass} />
         {candidates.length === 0 ? (
           <p className="text-xs text-muted italic">No hay recuerdos sin lugar todavía; todo lo que subas aquí quedará asociado al viaje.</p>
         ) : (
-          <ul className="max-h-48 overflow-y-auto space-y-1 rounded-lg border border-primary/40 p-2">
+          <ul className="max-h-48 overflow-y-auto space-y-1 rounded-lg border border-primary/40 p-2 [scrollbar-width:thin] [scrollbar-color:#B08D57_transparent]">
             {filteredCandidates.map((m) => (
               <li key={m.id}>
                 <label className="flex items-center gap-2 cursor-pointer text-sm">
@@ -190,23 +227,43 @@ export function TripForm({ initial, coupleId, onSave, onCancel }: {
         )}
         {linkedIds.length > 0 && <p className="text-xs text-secondary">{linkedIds.length} recuerdo(s) se asociará(n) a este lugar.</p>}
       </div>
-      <div className="flex gap-2">
-        <input value={city} onChange={(e) => setCity(e.target.value)} placeholder="Ciudad (opcional)" className="flex-1 rounded-lg border border-primary/60 px-3 py-2 bg-background" />
-        <input value={country} onChange={(e) => setCountry(e.target.value)} placeholder="País (opcional)" className="flex-1 rounded-lg border border-primary/60 px-3 py-2 bg-background" />
+      <div className="space-y-1">
+        <p className="text-[10px] font-medium tracking-[0.16em] uppercase text-[#8C7B65]">ACTIVIDADES</p>
+        <textarea value={activities} onChange={(e) => setActivities(e.target.value)} placeholder="¿Qué hicieron allí? (opcional)" rows={2} className={inputClass} />
       </div>
-      <textarea value={activities} onChange={(e) => setActivities(e.target.value)} placeholder="¿Qué hicieron allí? (opcional)" rows={2} className="w-full rounded-lg border border-primary/60 px-3 py-2 bg-background" />
-      <textarea value={foodTried} onChange={(e) => setFoodTried(e.target.value)} placeholder="¿Qué probaron? (opcional)" rows={2} className="w-full rounded-lg border border-primary/60 px-3 py-2 bg-background" />
-      <textarea value={anecdote} onChange={(e) => setAnecdote(e.target.value)} placeholder="Una anécdota especial (opcional)" rows={2} className="w-full rounded-lg border border-primary/60 px-3 py-2 bg-background" />
-      <input value={specialQuote} onChange={(e) => setSpecialQuote(e.target.value)} placeholder="Frase para conservar (opcional)" className="w-full rounded-lg border border-primary/60 px-3 py-2 bg-background" />
+      <div className="space-y-1">
+        <p className="text-[10px] font-medium tracking-[0.16em] uppercase text-[#8C7B65]">COMIDA</p>
+        <textarea value={foodTried} onChange={(e) => setFoodTried(e.target.value)} placeholder="¿Qué probaron? (opcional)" rows={2} className={inputClass} />
+      </div>
+      <div className="space-y-1">
+        <p className="text-[10px] font-medium tracking-[0.16em] uppercase text-[#8C7B65]">ANÉCDOTA</p>
+        <textarea value={anecdote} onChange={(e) => setAnecdote(e.target.value)} placeholder="Una anécdota especial (opcional)" rows={2} className={inputClass} />
+      </div>
+      <div className="space-y-1">
+        <p className="text-[10px] font-medium tracking-[0.16em] uppercase text-[#8C7B65]">FRASE</p>
+        <input value={specialQuote} onChange={(e) => setSpecialQuote(e.target.value)} placeholder="Frase para conservar (opcional)" className={inputClass} />
+      </div>
       <TripMap
         latitude={latitude ? Number(latitude) : null}
         longitude={longitude ? Number(longitude) : null}
         onChange={(lat, lng) => { setLatitude(lat.toString()); setLongitude(lng.toString()); }}
         onClear={() => { setLatitude(''); setLongitude(''); }}
       />
-      <div className="flex gap-2">
-        <button type="submit" disabled={saving} className="rounded-lg bg-secondary text-surface px-4 py-2 font-medium disabled:opacity-50">{saving ? 'Guardando...' : 'Guardar'}</button>
-        <button type="button" onClick={onCancel} className="rounded-lg border border-primary/60 px-4 py-2 font-medium">Cancelar</button>
+      <div className="flex gap-3 pt-4 border-t border-[#EAE3D8]">
+        <button
+          type="button"
+          onClick={onCancel}
+          className="flex-1 rounded-lg border border-primary/60 py-2.5 text-sm font-medium text-[#6E6255] hover:bg-[#F3EFE9] transition-colors"
+        >
+          Cancelar
+        </button>
+        <button
+          type="submit"
+          disabled={saving}
+          className="flex-1 rounded-lg bg-[#B08D57] text-[#FAF8F5] py-2.5 text-sm font-medium shadow-md hover:bg-[#9A7A4E] disabled:opacity-60 transition-colors"
+        >
+          {saving ? 'Guardando…' : 'Guardar viaje'}
+        </button>
       </div>
     </form>
   );
