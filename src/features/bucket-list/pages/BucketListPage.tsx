@@ -158,11 +158,11 @@ export function BucketListPage() {
 
   return (
     <PageContainer>
-      <div className="mb-6">
-        <h1 className="font-display text-2xl font-semibold text-text">Nuestro futuro</h1>
-        <p className="text-[13px] text-secondary italic mt-1">Lo que nos espera</p>
-      </div>
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex items-center justify-between mb-6 gap-4">
+        <div>
+          <h1 className="font-display text-2xl font-semibold text-text">Nuestro futuro</h1>
+          <p className="text-[13px] text-secondary italic mt-1">Lo que nos espera</p>
+        </div>
         <button
           onClick={handleCreate}
           className="flex items-center gap-2 rounded-lg bg-[#B08D57] text-[#FAF8F5] px-4 py-2 text-sm font-medium shadow-sm hover:bg-[#9A7A4E] transition-colors"

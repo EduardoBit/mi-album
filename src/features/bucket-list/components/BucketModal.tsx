@@ -108,7 +108,7 @@ export function BucketModal({ initial, coupleId, onDone }: BucketModalProps) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
-      <div className="bg-[#FAF7F2] border border-[#EAE3D8] rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto [scrollbar-width:thin] [scrollbar-color:#B08D57_transparent] shadow-xl">
+        <div className="bg-[#FAF7F2] border border-[#EAE3D8] rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto [scrollbar-width:thin] [scrollbar-color:#B08D57_transparent] shadow-xl pb-8">
         <div className="p-6 border-b border-[#EAE3D8] flex items-center justify-between">
           <h2 className="font-display text-lg font-semibold text-[#3D352E]">
             {initial ? 'Editar sueño' : 'Nuevo sueño'}
