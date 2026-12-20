@@ -54,7 +54,7 @@ export function LettersPage() {
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {letters?.map((l) => (
-          <div key={l.id} className="rounded-2xl bg-surface border border-primary/50 p-5 space-y-2">
+          <div key={l.id} className="rounded-2xl bg-surface border border-primary/50 p-5 space-y-2 h-full flex flex-col">
             <div className="flex items-start justify-between gap-2">
               <h2 className="font-display text-lg font-semibold text-text">{l.title}</h2>
               <button
@@ -75,7 +75,7 @@ export function LettersPage() {
             ) : (
               <p className="text-sm text-secondary line-clamp-3">{l.content}</p>
             )}
-            <div className="flex items-end justify-end gap-1 mt-2 pt-2 border-t border-primary/50">
+            <div className="mt-auto flex items-end justify-end gap-1 pt-2 border-t border-primary/50">
               {!l.locked && (
                 <button onClick={() => handleEdit(l as { id: string; title: string; content: string; category: string | null; available_at: string | null; is_favorite: boolean; locked: boolean })} title="Editar" className="rounded-lg border border-primary/60 p-1.5 text-[#6E6255] hover:bg-[#F3EFE9] transition-colors" aria-label="Editar carta">
                   <Pencil className="w-3 h-3" aria-hidden="true" />
