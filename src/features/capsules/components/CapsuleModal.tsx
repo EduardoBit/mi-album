@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useState, useCallback } from 'react';
 import { toast } from 'sonner';
 import { useAuth } from '@/features/auth/hooks/useAuth';
+import { getSupabaseClient } from '@/lib/supabase/client';
 
 function Label({ k }: { k: string }) {
   return (
@@ -10,10 +11,38 @@ function Label({ k }: { k: string }) {
   );
 }
 
+type CapsuleItemType = 'letter' | 'note' | 'photo' | 'audio' | 'video';
+
+type CapsuleItemForm = {
+  id: string;
+  type: CapsuleItemType;
+  title: string;
+  content: string;
+  file: File | null;
+  previewUrl: string | null;
+  uploading: boolean;
+};
+
 type CapsuleModalProps = {
-  initial: { id: string; title: string; content: string; available_at: string } | null;
+  initial: { id: string; title: string; description: string | null; available_at: string } | null;
   coupleId: string | null;
   onDone: () => void;
+};
+
+const ITEM_TYPE_LABELS: Record<CapsuleItemType, string> = {
+  letter: 'Carta',
+  note: 'Nota',
+  photo: 'Foto',
+  audio: 'Audio',
+  video: 'Video',
+};
+
+const ITEM_TYPE_ICONS: Record<CapsuleItemType, string> = {
+  letter: '✉️',
+  note: '📝',
+  photo: '📸',
+  audio: '🎵',
+  video: '🎬',
 };
 
 export function CapsuleModal({ initial, coupleId, onDone }: CapsuleModalProps) {
@@ -21,8 +50,10 @@ export function CapsuleModal({ initial, coupleId, onDone }: CapsuleModalProps) {
 
   const [saving, setSaving] = useState(false);
   const [title, setTitle] = useState(initial?.title ?? '');
-  const [content, setContent] = useState(initial?.content ?? '');
+  const [description, setDescription] = useState(initial?.description ?? '');
   const [availableAt, setAvailableAt] = useState(initial?.available_at ?? '');
+  const [items, setItems] = useState<CapsuleItemForm[]>([]);
+  const [fileInputKey, setFileInputKey] = useState(0);
 
   const inputClass = 'w-full min-w-0 rounded-lg border border-primary/60 px-3 py-2 bg-background';
   const textareaClass =
@@ -44,19 +75,112 @@ export function CapsuleModal({ initial, coupleId, onDone }: CapsuleModalProps) {
     setAvailableAt(`${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`);
   };
 
+  const addItem = useCallback((type: CapsuleItemType) => {
+    const newItem: CapsuleItemForm = {
+      id: crypto.randomUUID(),
+      type,
+      title: '',
+      content: '',
+      file: null,
+      previewUrl: null,
+      uploading: false,
+    };
+    setItems((prev) => [...prev, newItem]);
+  }, []);
+
+  const removeItem = (id: string) => {
+    setItems((prev) => prev.filter((i) => i.id !== id));
+  };
+
+  const updateItemField = (id: string, field: keyof CapsuleItemForm, value: any) => {
+    setItems((prev) => prev.map((i) => (i.id === id ? { ...i, [field]: value } : i)));
+  };
+
+  const handleFileChange = (itemId: string, e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0] ?? null;
+    if (!file) return;
+    if (!file.type.startsWith('image/') && !file.type.startsWith('audio/') && !file.type.startsWith('video/')) {
+      toast.error('Solo se permiten imágenes, audios y videos.');
+      return;
+    }
+    if (file.size > 50 * 1024 * 1024) {
+      toast.error('El archivo supera los 50 MB.');
+      return;
+    }
+    const previewUrl = URL.createObjectURL(file);
+    updateItemField(itemId, 'file', file);
+    updateItemField(itemId, 'previewUrl', previewUrl);
+    // Reset input para permitir volver a seleccionar el mismo archivo
+    setFileInputKey((k) => k + 1);
+  };
+
+  const removeFile = (itemId: string) => {
+    const item = items.find((i) => i.id === itemId);
+    if (item?.previewUrl) URL.revokeObjectURL(item.previewUrl);
+    updateItemField(itemId, 'file', null);
+    updateItemField(itemId, 'previewUrl', null);
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!coupleId || !user || !title.trim() || !content.trim() || !availableAt) return;
+    if (!coupleId || !user || !title.trim() || !availableAt) return;
     setSaving(true);
+    const supabase = getSupabaseClient();
     try {
-      const supabase = (await import('@/lib/supabase/client')).getSupabaseClient();
       if (initial) {
-        const { error } = await supabase.from('time_capsules').update({ title: title.trim(), content: content.trim(), available_at: availableAt }).eq('id', initial.id);
+        const { error } = await supabase
+          .from('time_capsules')
+          .update({ title: title.trim(), description: description.trim() || null, available_at: availableAt })
+          .eq('id', initial.id);
         if (error) throw error;
         toast.success('Cápsula actualizada');
       } else {
-        const { error } = await supabase.from('time_capsules').insert({ couple_id: coupleId, author_id: user.id, title: title.trim(), content: content.trim(), available_at: availableAt });
-        if (error) throw error;
+        const { data: capsule, error: capsuleError } = await supabase
+          .from('time_capsules')
+          .insert({
+            couple_id: coupleId,
+            author_id: user.id,
+            title: title.trim(),
+            description: description.trim() || null,
+            available_at: availableAt,
+            is_opened: false,
+          })
+          .select()
+          .single();
+        if (capsuleError) throw capsuleError;
+
+        // Insertar ítems
+        for (const item of items) {
+          let storagePath: string | null = null;
+          let mediaType: string | null = null;
+          let originalName: string | null = null;
+          let fileSize: number | null = null;
+
+          if (item.file) {
+            const ext = item.file.name.split('.').pop() ?? 'bin';
+            const mediaId = crypto.randomUUID();
+            storagePath = `${coupleId}/capsules/${mediaId}.${ext}`;
+            const { error: uploadError } = await supabase.storage
+              .from('album-media')
+              .upload(storagePath, item.file, { contentType: item.file.type });
+            if (uploadError) throw uploadError;
+            mediaType = item.file.type.startsWith('video/') ? 'VIDEO' : item.file.type.startsWith('audio/') ? 'AUDIO' : 'IMAGE';
+            originalName = item.file.name;
+            fileSize = item.file.size;
+          }
+
+          const { error: itemError } = await supabase.from('capsule_items').insert({
+            capsule_id: capsule.id,
+            type: item.type,
+            title: item.title.trim() || null,
+            content: item.content.trim() || null,
+            storage_path: storagePath,
+            media_type: mediaType,
+            original_name: originalName,
+            file_size: fileSize,
+          });
+          if (itemError) throw itemError;
+        }
         toast.success('Cápsula sellada');
       }
       onDone();
@@ -66,6 +190,8 @@ export function CapsuleModal({ initial, coupleId, onDone }: CapsuleModalProps) {
       setSaving(false);
     }
   };
+
+  const isValid = title.trim() !== '' && availableAt !== '';
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
@@ -83,23 +209,22 @@ export function CapsuleModal({ initial, coupleId, onDone }: CapsuleModalProps) {
         </div>
         <form onSubmit={handleSubmit} className="p-6 space-y-5">
           <div className="space-y-1">
-            <Label k="TÍTULO" />
+            <Label k="TÍTULO DEL SOBRE" />
             <input
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="Ej. Para nuestro décimo aniversario"
+              placeholder="Ej. Nuestra vida dentro de 3 años"
               required
               className={`${inputClass} font-display text-lg`}
             />
           </div>
           <div className="space-y-1">
-            <Label k="CONTENIDO SECRETO" />
+            <Label k="DESCRIPCIÓN" />
             <textarea
-              value={content}
-              onChange={(e) => setContent(e.target.value)}
-              rows={4}
-              placeholder="El mensaje que quieren descubrir en el futuro…"
-              required
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              rows={3}
+              placeholder="¿Por qué crearon esta cápsula? (opcional)"
               className={textareaClass}
             />
           </div>
@@ -125,8 +250,116 @@ export function CapsuleModal({ initial, coupleId, onDone }: CapsuleModalProps) {
               <button type="button" onClick={() => addYears(1)} className="rounded-full border border-primary/60 px-2.5 py-1 text-[10px] font-medium hover:bg-primary/20 transition-colors">
                 En 1 año
               </button>
+              <button type="button" onClick={() => addYears(3)} className="rounded-full border border-primary/60 px-2.5 py-1 text-[10px] font-medium hover:bg-primary/20 transition-colors">
+                En 3 años
+              </button>
             </div>
           </div>
+
+          <div className="space-y-2">
+            <div className="flex items-center gap-2">
+              <Label k="TESOROS DENTRO" />
+              <div className="flex gap-1.5">
+                {['letter', 'note', 'photo', 'audio', 'video'].map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    onClick={() => addItem(t as CapsuleItemType)}
+                    className="flex items-center gap-1 rounded-full border border-primary/60 px-2.5 py-1 text-[10px] font-medium text-[#6E6255] hover:bg-[#F3EFE9] hover:text-[#B08D57] transition-colors"
+                  >
+                    <span aria-hidden="true">{ITEM_TYPE_ICONS[t as CapsuleItemType]}</span>
+                    + {ITEM_TYPE_LABELS[t as CapsuleItemType]}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {items.length > 0 && (
+              <div className="space-y-2">
+                {items.map((item) => (
+                  <div
+                    key={item.id}
+                    className="rounded-xl border border-primary/50 p-3 bg-[#FAF9F6]"
+                  >
+                    <div className="flex items-start justify-between gap-2 mb-2">
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-[10px] text-[#B08D57]">{ITEM_TYPE_ICONS[item.type]}</span>
+                        <span className="text-[10px] uppercase tracking-[0.14em] font-medium text-[#6E6255]">
+                          {ITEM_TYPE_LABELS[item.type]}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => removeItem(item.id)}
+                        className="p-1 text-[#A89A89] hover:text-[#D8433B] hover:bg-[#FDECEC] rounded transition-colors" aria-label="Quitar tesoro"
+                      >
+                        ×
+                      </button>
+                    </div>
+
+                    {item.type === 'letter' || item.type === 'note' ? (
+                      <div className="space-y-1">
+                        <div className="space-y-0.5">
+                          <Label k="TÍTULO" />
+                          <input
+                            value={item.title}
+                            onChange={(e) => updateItemField(item.id, 'title', e.target.value)}
+                            placeholder="Título de la carta o nota"
+                            className={inputClass}
+                          />
+                        </div>
+                        <div className="space-y-0.5">
+                          <Label k="CONTENIDO" />
+                          <textarea
+                            value={item.content}
+                            onChange={(e) => updateItemField(item.id, 'content', e.target.value)}
+                            rows={3}
+                            placeholder="Escribe el mensaje…"
+                            className={textareaClass}
+                          />
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="space-y-1">
+                        <div className="space-y-0.5">
+                          <Label k="TÍTULO" />
+                          <input
+                            value={item.title}
+                            onChange={(e) => updateItemField(item.id, 'title', e.target.value)}
+                            placeholder="Título del archivo"
+                            className={inputClass}
+                          />
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="file"
+                            accept="image/*,audio/*,video/*"
+                            key={`file-${item.id}-${fileInputKey}`}
+                            onChange={(e) => handleFileChange(item.id, e)}
+                            disabled={item.uploading}
+                            className="block w-full text-sm text-secondary disabled:opacity-60"
+                          />
+                          {item.file && (
+                            <button
+                              type="button"
+                              onClick={() => removeFile(item.id)}
+                              className="p-1 text-[#D8433B] hover:bg-[#FDECEC] rounded transition-colors" aria-label="Quitar archivo"
+                            >
+                              ×
+                            </button>
+                          )}
+                          {item.previewUrl && item.type === 'photo' && (
+                            <img src={item.previewUrl} alt="Vista previa" className="w-16 h-16 rounded-lg object-cover mt-1" />
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
           <div className="flex gap-3 pt-4 border-t border-[#EAE3D8]">
             <button
               type="button"
@@ -137,7 +370,7 @@ export function CapsuleModal({ initial, coupleId, onDone }: CapsuleModalProps) {
             </button>
             <button
               type="submit"
-              disabled={saving || !title.trim() || !content.trim() || !availableAt}
+              disabled={saving || !isValid || items.length === 0}
               className="flex-1 rounded-lg bg-[#B08D57] text-[#FAF8F5] py-2.5 text-sm font-medium shadow-md hover:bg-[#9A7A4E] disabled:opacity-60 transition-colors"
             >
               {saving ? 'Sellando…' : initial ? 'Guardar cambios' : 'Sellar cápsula'}
