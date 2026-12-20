@@ -65,9 +65,9 @@ const groups: NavGroup[] = [
     ],
   },
   {
-    title: 'RECUERDOS & ARCHIVO',
+    title: 'ÁLBUM & ARCHIVO',
     items: [
-      { to: '/app/gallery', label: 'Galería', icon: 'Images' },
+      { to: '/app/gallery', label: 'Recuerdos', icon: 'Images' },
       { to: '/app/letters', label: 'Cartas', icon: 'Mail' },
       { to: '/app/music', label: 'Música', icon: 'Music' },
       { to: '/app/media', label: 'Multimedia', icon: 'Film' },
