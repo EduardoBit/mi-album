@@ -289,9 +289,9 @@ export function SongEmbed({ song, open, onOpenChange }: { song: Song; open?: boo
   // ------------------------------------------------------------------
   useEffect(() => {
     if (!isMobile || modalOpen) return;
-    const timer = setTimeout(() => {
-      triggerRef.current?.focus();
-    }, 150);
+      const timer = setTimeout(() => {
+        triggerRef.current?.focus({ preventScroll: true });
+      }, 150);
     return () => clearTimeout(timer);
   }, [isMobile, modalOpen]);
 

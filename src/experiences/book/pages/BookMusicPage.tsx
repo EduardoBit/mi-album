@@ -133,18 +133,9 @@ export function BookMusicPage() {
   const mixtapeSelected =
     activeMixtape?.songs.find((s) => s.id === selectedId) ?? activeMixtape?.songs[0] ?? null;
 
-  const scrollToDetail = () => {
-    window.setTimeout(() => {
-      document.querySelectorAll<HTMLElement>('[data-music-detail]').forEach((el) => {
-        if (el.offsetParent !== null) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-      });
-    }, 60);
-  };
-
   const selectSong = (id: string) => {
     setSelectedId(id);
     setPlayerOpenId(null);
-    scrollToDetail();
   };
 
   const addedByName = (s: Song): string | null => {
@@ -177,7 +168,6 @@ export function BookMusicPage() {
     setSelectedId(s.id);
     setCollectionFilter('all');
     setMode('coleccion');
-    scrollToDetail();
   };
 
   const header = (compact = false) => (
@@ -460,7 +450,7 @@ export function BookMusicPage() {
             return (
               <button
                 key={g.name}
-                onClick={() => { setMixtapeName(g.name); scrollToDetail(); }}
+                onClick={() => setMixtapeName(g.name)}
                 className={`w-full text-left rounded-lg border border-dashed bg-[#F7F1E9]/60 p-3 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B08D57] ${
                   active ? 'border-[#B08D57]/70' : 'border-[#B08D57]/40 hover:border-[#B08D57]/60'
                 }`}
