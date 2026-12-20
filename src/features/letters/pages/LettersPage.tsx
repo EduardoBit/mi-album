@@ -77,13 +77,13 @@ export function LettersPage() {
             )}
             <div className="flex flex-row items-center justify-center gap-1.5 mt-2 pt-2 border-t border-primary/50">
               {!l.locked && (
-                <button onClick={() => handleEdit(l as { id: string; title: string; content: string; category: string | null; available_at: string | null; is_favorite: boolean; locked: boolean })} className="rounded-lg border border-primary/60 px-3 py-1.5 text-[11px] font-medium text-[#6E6255] hover:bg-[#F3EFE9] transition-colors" aria-label="Editar carta">
-                  <Pencil className="w-3 h-3 mr-1.5" aria-hidden="true" />
+                <button onClick={() => handleEdit(l as { id: string; title: string; content: string; category: string | null; available_at: string | null; is_favorite: boolean; locked: boolean })} className="flex flex-row items-center gap-1.5 rounded-lg border border-primary/60 px-3 py-1.5 text-[11px] font-medium text-[#6E6255] hover:bg-[#F3EFE9] transition-colors" aria-label="Editar carta">
+                  <Pencil className="w-3 h-3" aria-hidden="true" />
                   Editar
                 </button>
               )}
-              <button onClick={() => remove.mutate(l.id)} className="rounded-lg border border-primary/60 px-3 py-1.5 text-[11px] font-medium text-[#6E6255] hover:bg-[#FDECEC] hover:text-[#D8433B] transition-colors" aria-label="Eliminar carta">
-                <Trash2 className="w-3 h-3 mr-1.5" aria-hidden="true" />
+              <button onClick={() => remove.mutate(l.id)} className="flex flex-row items-center gap-1.5 rounded-lg border border-primary/60 px-3 py-1.5 text-[11px] font-medium text-[#6E6255] hover:bg-[#FDECEC] hover:text-[#D8433B] transition-colors" aria-label="Eliminar carta">
+                <Trash2 className="w-3 h-3" aria-hidden="true" />
                 Eliminar
               </button>
             </div>
