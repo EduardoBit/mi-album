@@ -385,15 +385,6 @@ export function ProtagonistsSettingsPage() {
         {/* Retrato (solo para Ella/Él) */}
         {activeTab !== 'BOTH' && (
           <div className="flex items-center gap-4">
-            <div className="relative w-20 h-20 rounded-full border border-primary/60 overflow-hidden bg-[#F7F1E9]">
-              {coverUrls.portrait ? (
-                <img src={coverUrls.portrait} alt="Retrato" className="w-full h-full object-cover" />
-              ) : (
-                <div className="w-full h-full flex items-center justify-center text-[10px] text-muted">
-                  Sin retrato
-                </div>
-              )}
-            </div>
             <div className="flex-1">
               <CoverPreview
                 coverUrl={coverUrls.portrait ?? null}
@@ -463,15 +454,6 @@ export function ProtagonistsSettingsPage() {
             <h2 className="font-display text-lg font-semibold text-[#3D352E]">Nuestro universo compartido</h2>
 
             <div className="flex items-center gap-4">
-              <div className="relative w-20 h-20 rounded-full border border-primary/60 overflow-hidden bg-[#F7F1E9]">
-                {coverUrls.firstPhoto ? (
-                  <img src={coverUrls.firstPhoto} alt="Primera foto" className="w-full h-full object-cover" />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center text-[10px] text-muted">
-                    Sin foto
-                  </div>
-                )}
-              </div>
               <div className="flex-1">
                 <CoverPreview
                   coverUrl={coverUrls.firstPhoto ?? null}
@@ -488,15 +470,6 @@ export function ProtagonistsSettingsPage() {
             </div>
 
             <div className="flex items-center gap-4">
-              <div className="relative w-20 h-20 rounded-full border border-primary/60 overflow-hidden bg-[#F7F1E9]">
-                {coverUrls.presentation ? (
-                  <img src={coverUrls.presentation} alt="Foto de presentación" className="w-full h-full object-cover" />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center text-[10px] text-muted">
-                    Sin foto
-                  </div>
-                )}
-              </div>
               <div className="flex-1">
                 <CoverPreview
                   coverUrl={coverUrls.presentation ?? null}
@@ -514,7 +487,7 @@ export function ProtagonistsSettingsPage() {
 
             <Field k="couple_nickname" form={form} set={set} />
             <div className="space-y-2">
-              <Label k="our_song" />
+              <p className="text-[10px] font-medium tracking-[0.16em] uppercase text-[#8C7B65] mb-2">CANCIÓN PRINCIPAL</p>
               {mainSong ? (
                 <div className="flex items-center gap-2.5 rounded-xl border border-primary/40 bg-background px-3 py-2">
                   {mainSong.cover_url ? (
@@ -544,8 +517,8 @@ export function ProtagonistsSettingsPage() {
           </div>
         )}
 
-        {/* Botón Guardar fijo abajo */}
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 flex gap-3">
+        {/* Botón Guardar al final */}
+        <div className="bg-[#FAF7F2]/95 backdrop-blur-sm border-t border-[#EAE3D8] py-3 px-4 flex gap-3 justify-center w-full">
           <button
             type="button"
             onClick={() => {
@@ -579,7 +552,7 @@ export function ProtagonistsSettingsPage() {
           <button
             onClick={handleSave}
             disabled={saving}
-            className="flex-1 rounded-lg bg-[#B08D57] text-[#FAF8F5] py-3 text-sm font-medium shadow-md hover:bg-[#9A7A4E] disabled:opacity-60 transition-colors"
+            className="flex-1 rounded-lg bg-[#B08D57] text-[#FAF8F5] py-3 text-sm font-medium shadow-md hover:bg-[#9A7A4E] disabled:opacity-60 transition-colors whitespace-nowrap"
           >
             {saving ? 'Guardando…' : 'Guardar cambios'}
           </button>
