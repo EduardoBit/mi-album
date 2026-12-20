@@ -14,6 +14,7 @@ import {
   Hourglass,
   Calendar,
   Settings,
+  LogOut,
 } from 'lucide-react';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { useProtagonists } from '@/features/protagonists/hooks/useProtagonists';
@@ -57,7 +58,7 @@ const groups: NavGroup[] = [
   {
     title: 'NUESTRA HISTORIA',
     items: [
-      { to: '/app/story', label: 'Etapas de nuestra historia', icon: 'Layers' },
+      { to: '/app/story', label: 'Etapas', icon: 'Layers' },
       { to: '/app/protagonists', label: 'Los protagonistas', icon: 'Users' },
       { to: '/app/timeline', label: 'Línea de tiempo', icon: 'Clock' },
       { to: '/app/trips', label: 'Viajes', icon: 'MapPin' },
@@ -162,7 +163,7 @@ export function SidebarNav() {
           onClick={handleLogout}
           className="flex items-center gap-2 text-sm text-[#6E6255] hover:text-[#9B2C2C] hover:bg-[#F5ECEC] rounded-lg px-3 py-2 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B08D57]"
         >
-          <Settings className="h-4 w-4" aria-hidden="true" /> Cerrar sesión
+          <LogOut className="h-4 w-4" aria-hidden="true" /> Cerrar sesión
         </button>
       </div>
     </>
