@@ -231,7 +231,8 @@ export function ChaptersPage() {
     closeModal();
   };
 
-  const handleSaveEdit = async () => {
+  const handleSaveEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
     if (!editingId || !formTitle.trim() || !coupleId) return;
     const previousCover = chapters?.find((c) => c.id === editingId)?.cover_media_id ?? null;
     const updatedChapter: Chapter = {
