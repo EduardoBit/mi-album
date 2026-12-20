@@ -2,6 +2,7 @@ import { useState, useCallback } from 'react';
 import { toast } from 'sonner';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { getSupabaseClient } from '@/lib/supabase/client';
+import { Upload } from 'lucide-react';
 
 function Label({ k }: { k: string }) {
   return (
@@ -259,13 +260,13 @@ export function CapsuleModal({ initial, coupleId, onDone }: CapsuleModalProps) {
           <div className="space-y-2">
             <div className="flex items-center gap-2">
               <Label k="TESOROS DENTRO" />
-              <div className="flex gap-1.5">
+              <div className="flex flex-wrap gap-1.5">
                 {['letter', 'note', 'photo', 'audio', 'video'].map((t) => (
                   <button
                     key={t}
                     type="button"
                     onClick={() => addItem(t as CapsuleItemType)}
-                    className="flex items-center gap-1 rounded-full border border-primary/60 px-2.5 py-1 text-[10px] font-medium text-[#6E6255] hover:bg-[#F3EFE9] hover:text-[#B08D57] transition-colors"
+                    className="flex flex-row items-center gap-1 whitespace-nowrap rounded-full border border-primary/60 px-2.5 py-1 text-[10px] font-medium text-[#6E6255] hover:bg-[#F3EFE9] hover:text-[#B08D57] transition-colors"
                   >
                     <span aria-hidden="true">{ITEM_TYPE_ICONS[t as CapsuleItemType]}</span>
                     + {ITEM_TYPE_LABELS[t as CapsuleItemType]}
@@ -330,23 +331,34 @@ export function CapsuleModal({ initial, coupleId, onDone }: CapsuleModalProps) {
                             className={inputClass}
                           />
                         </div>
-                        <div className="flex items-center gap-2">
-                          <input
-                            type="file"
-                            accept="image/*,audio/*,video/*"
-                            key={`file-${item.id}-${fileInputKey}`}
-                            onChange={(e) => handleFileChange(item.id, e)}
-                            disabled={item.uploading}
-                            className="block w-full text-sm text-secondary disabled:opacity-60"
-                          />
+                        <div className="space-y-1">
+                          <label
+                            htmlFor={`file-${item.id}-${fileInputKey}`}
+                            className="flex flex-col items-center gap-1.5 rounded-lg border-2 border-dashed border-primary/60 px-3 py-3 bg-[#FAF9F6] text-[#6E6255] text-[10px] uppercase tracking-[0.14em] font-medium hover:border-[#B08D57] hover:text-[#B08D57] transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                          >
+                            <Upload className="w-5 h-5 text-[#A6895D]" aria-hidden="true" />
+                            {item.file ? 'Cambiar archivo' : 'Subir foto / audio / video'}
+                            <input
+                              id={`file-${item.id}-${fileInputKey}`}
+                              type="file"
+                              accept="image/*,audio/*,video/*"
+                              key={`file-${item.id}-${fileInputKey}`}
+                              onChange={(e) => handleFileChange(item.id, e)}
+                              disabled={item.uploading}
+                              className="hidden"
+                            />
+                          </label>
                           {item.file && (
-                            <button
-                              type="button"
-                              onClick={() => removeFile(item.id)}
-                              className="p-1 text-[#D8433B] hover:bg-[#FDECEC] rounded transition-colors" aria-label="Quitar archivo"
-                            >
-                              ×
-                            </button>
+                            <div className="flex items-center gap-1.5 mt-1">
+                              <span className="text-[10px] text-muted truncate">{item.file.name}</span>
+                              <button
+                                type="button"
+                                onClick={() => removeFile(item.id)}
+                                className="p-1 text-[#D8433B] hover:bg-[#FDECEC] rounded transition-colors" aria-label="Quitar archivo"
+                              >
+                                ×
+                              </button>
+                            </div>
                           )}
                           {item.previewUrl && item.type === 'photo' && (
                             <img src={item.previewUrl} alt="Vista previa" className="w-16 h-16 rounded-lg object-cover mt-1" />
