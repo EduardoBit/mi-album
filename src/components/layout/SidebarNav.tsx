@@ -161,7 +161,7 @@ export function SidebarNav() {
         <p className="text-xs text-[#8C7B65] truncate mb-2">{user?.email}</p>
         <button
           onClick={handleLogout}
-          className="flex items-center gap-2 text-sm text-[#6E6255] hover:text-[#9B2C2C] hover:bg-[#F5ECEC] rounded-lg px-3 py-2 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B08D57]"
+          className="flex items-center gap-2 w-full text-sm text-[#6E6255] hover:text-[#9B2C2C] hover:bg-[#F5ECEC] rounded-lg py-2 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B08D57]"
         >
           <LogOut className="h-4 w-4" aria-hidden="true" /> Cerrar sesión
         </button>

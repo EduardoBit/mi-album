@@ -49,16 +49,30 @@ function CoverPhoto({ coverUrl }: { coverUrl: string | null }) {
   );
 }
 
-function MemoryCard({ memory }: { memory: { id: string; title: string; memory_date: string } }) {
+function MemoryCard({
+  memory,
+}: {
+  memory: { id: string; title: string; memory_date: string; coverUrl: string | null };
+}) {
   return (
     <Link
       to={`/app/gallery`}
       className="flex flex-col items-center gap-1.5 w-full group"
     >
-      <div className="w-24 h-24 md:w-32 md:h-32 rounded-lg bg-[#F7F1E9] border border-[#EAE3D8] overflow-hidden shadow-sm group-hover:shadow-md transition-shadow">
-        <div className="w-full h-full flex items-center justify-center text-[#B08D57]/40">
-          <Image className="w-8 h-8 md:w-10 md:h-10" />
-        </div>
+      <div className="w-24 h-24 md:w-32 md:h-32 rounded-lg border border-[#EAE3D8] overflow-hidden shadow-sm group-hover:shadow-md transition-shadow relative bg-[#F7F1E9]">
+        {memory.coverUrl ? (
+          <img
+            src={memory.coverUrl}
+            alt=""
+            className="w-full h-full object-cover"
+            loading="lazy"
+            decoding="async"
+          />
+        ) : (
+          <div className="w-full h-full flex items-center justify-center text-[#B08D57]/40">
+            <Image className="w-8 h-8 md:w-10 md:h-10" />
+          </div>
+        )}
       </div>
       <p className="text-[11px] md:text-sm font-medium text-[#3D352E] truncate text-center leading-tight">
         {memory.title}
@@ -135,7 +149,7 @@ export function HomePage() {
     .slice(0, 4);
 
   const mainSong = songs?.find((s) => s.is_main_song) ?? null;
-  const nextPromise = couple.future_promise ?? null;
+  const nextDream = data.nextDream ?? null;
 
   return (
     <PageContainer>
@@ -182,7 +196,7 @@ export function HomePage() {
       {/* 2. Contador de tiempo juntos como tarjeta protagonista */}
       <section className="mb-12 md:mb-16">
         <div className="bg-[#FAF7F2] border border-[#EAE3D8] rounded-2xl p-6 md:p-8 overflow-hidden">
-          <div className="flex items-center justify-between mb-8 md:mb-10">
+          <div className="flex flex-col items-center justify-center mb-8 md:mb-10 text-center">
             <div>
               <p className="text-[10px] tracking-[0.2em] uppercase text-[#B08D57] font-medium">Tiempo juntos</p>
               <p className="font-display text-xl font-semibold text-[#3D352E] mt-1">
@@ -258,11 +272,17 @@ export function HomePage() {
           <div className="flex-1 min-w-0">
             <p className="text-[10px] tracking-[0.2em] uppercase text-[#B08D57] font-medium">Próximo sueño</p>
             <p className="font-serif text-base md:text-lg font-semibold text-[#3D352E] leading-tight mb-1 truncate">
-              {nextPromise ?? 'Viajar juntos'}
+              {nextDream?.title ?? 'Viajar juntos'}
             </p>
-            <p className="text-xs text-[#8C7B65]">
-              {nextPromise ? 'Una meta por cumplir juntos' : 'Aún no han definido su próximo sueño'}
-            </p>
+            {nextDream?.target_date ? (
+              <p className="text-xs text-[#8C7B65]">
+                Meta para el {formatDateES(nextDream.target_date)}
+              </p>
+            ) : (
+              <p className="text-xs text-[#8C7B65]">
+                {nextDream ? 'Una meta por cumplir juntos' : 'Aún no han definido su próximo sueño'}
+              </p>
+            )}
           </div>
           <Link
             to="/app/bucket-list"
