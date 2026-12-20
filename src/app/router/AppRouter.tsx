@@ -24,7 +24,6 @@ import { TimeCapsulesPage } from '@/features/capsules/pages/TimeCapsulesPage';
 import { YearlySummaryPage } from '@/features/summary/pages/YearlySummaryPage';
 import { OnThisDayPage } from '@/features/on-this-day/pages/OnThisDayPage';
 import { BookExperience } from '@/experiences/book/BookExperience';
-import { YoutubeDiagnosticPage } from '@/experiences/book/pages/YoutubeDiagnosticPage';
 
 export function AppRouter() {
   return (
@@ -38,7 +37,6 @@ export function AppRouter() {
           <Route element={<AppLayout />}>
             <Route path="/app" element={<HomePage />} />
             <Route path="/app/book" element={<BookExperience />} />
-            <Route path="/app/youtube-diagnostic" element={<YoutubeDiagnosticPage />} />
             <Route path="/app/story" element={<ChaptersPage />} />
             <Route path="/app/protagonists" element={<ProtagonistsSettingsPage />} />
             <Route path="/app/story/:id" element={<ChapterDetailPage />} />

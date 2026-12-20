@@ -138,10 +138,7 @@ export function SongEmbed({ song, open, onOpenChange }: { song: Song; open?: boo
   useEffect(() => {
     if (isMobile) return;
 
-    console.log('[SongEmbed] Effect triggered:', { playing, videoId, hasContainer: !!containerRef.current });
-
     if (!playing || !videoId || !containerRef.current) {
-      console.log('[SongEmbed] Early return (no playing/videoId/container):', { playing, videoId, hasContainer: !!containerRef.current });
       if (playerRef.current?.destroy) {
         try { playerRef.current.destroy(); } catch {}
         playerRef.current = null;
@@ -156,7 +153,6 @@ export function SongEmbed({ song, open, onOpenChange }: { song: Song; open?: boo
     const initPlayer = async () => {
       try {
         await loadYouTubeAPI();
-        console.log('[SongEmbed] YouTube API loaded');
 
         if (!mounted || !containerRef.current) return;
 
@@ -165,7 +161,6 @@ export function SongEmbed({ song, open, onOpenChange }: { song: Song; open?: boo
 
         let containerSize = measureContainer(containerEl);
         if (!containerSize) {
-          console.log('[SongEmbed] Container not laid out yet, waiting for RAF...');
           await new Promise<void>((resolve) => {
             requestAnimationFrame(() => {
               containerSize = measureContainer(containerEl);
@@ -190,8 +185,6 @@ export function SongEmbed({ song, open, onOpenChange }: { song: Song; open?: boo
         containerEl.style.minHeight = '0';
         containerEl.style.aspectRatio = 'auto';
 
-        console.log('[SongEmbed] Creating YT.Player with:', { videoId, width, height });
-
         playerRef.current = new (window as any).YT.Player(containerEl, {
           videoId,
           width,
@@ -207,40 +200,30 @@ export function SongEmbed({ song, open, onOpenChange }: { song: Song; open?: boo
           },
           events: {
             onReady: (event: any) => {
-              console.log('[SongEmbed] onReady fired, player:', event.target);
               if (!mounted) return;
               setPlayerReady(true);
               setPlayerError(null);
               try {
-                console.log('[SongEmbed] Calling setSize...');
                 event.target.setSize(width, height);
-                console.log('[SongEmbed] setSize called:', width, height);
                 const trySetIframeStyle = (attempt = 0) => {
                   if (!mounted) return;
                   const iframe = containerEl.querySelector('iframe');
                   if (iframe) {
-                    console.log('[SongEmbed] Found iframe, setting style...');
                     iframe.style.width = '100%';
                     iframe.style.height = '100%';
                     iframe.style.maxWidth = '100%';
                     iframe.style.maxHeight = '100%';
                   } else if (attempt < 10) {
-                    console.log('[SongEmbed] No iframe found yet, retry', attempt + 1);
                     setTimeout(() => trySetIframeStyle(attempt + 1), 100);
-                  } else {
-                    console.log('[SongEmbed] Iframe not found after retries');
                   }
                 };
                 trySetIframeStyle();
-              } catch (e) { console.log('[SongEmbed] setSize error:', e); }
+              } catch (e) { }
               try {
                 event.target.playVideo();
-              } catch (e: any) {
-                console.log('[SongEmbed] playVideo failed:', e);
-              }
+              } catch (e: any) { }
             },
             onStateChange: (event: any) => {
-              console.log('[SongEmbed] onStateChange:', event.data);
               if (!mounted) return;
               const YT = (window as any).YT;
               if (event.data === YT?.PlayerState.ENDED) {
@@ -250,7 +233,6 @@ export function SongEmbed({ song, open, onOpenChange }: { song: Song; open?: boo
               }
             },
             onError: (event: any) => {
-              console.log('[SongEmbed] onError:', event.data);
               if (!mounted) return;
               const errorCodes: Record<number, string> = {
                 2: 'Parámetros de video inválidos',
@@ -264,7 +246,6 @@ export function SongEmbed({ song, open, onOpenChange }: { song: Song; open?: boo
           },
         });
       } catch (err: any) {
-        console.log('[SongEmbed] loadYouTubeAPI error:', err);
         if (mounted) setPlayerError(`No se pudo cargar YouTube: ${err.message}`);
       }
     };
