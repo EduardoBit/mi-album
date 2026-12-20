@@ -14,11 +14,23 @@ import { VideoPlayer } from '@/features/media/components/VideoPlayer';
 import { AudioPlayer } from '@/features/media/components/AudioPlayer';
 import { ConfirmModal } from '@/components/ui/ConfirmModal';
 import type { MediaAsset } from '@/features/memories/types/memory.types';
+import { Plus, Trash2 } from 'lucide-react';
 
 type Item = { asset: MediaAsset; url: string; thumbUrl?: string };
 type Filter = 'ALL' | 'IMAGE' | 'VIDEO' | 'AUDIO';
 
 const PAGE_SIZE = 24;
+
+function formatMediaDate(value: string): string {
+  return new Date(value).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
+function typeLabel(type: MediaAsset['media_type']): string {
+  if (type === 'IMAGE') return 'Foto';
+  if (type === 'VIDEO') return 'Video';
+  if (type === 'AUDIO') return 'Audio';
+  return 'Archivo';
+}
 
 function normalizeType(a: MediaAsset): MediaAsset['media_type'] {
   if (a.media_type === 'IMAGE' && a.mime_type?.startsWith('video/')) return 'VIDEO';
@@ -105,7 +117,6 @@ export function MediaGallery() {
       }
     })();
     return () => { cancelled = true; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [coupleId, filter]);
 
   const loadMore = async () => {
@@ -181,9 +192,33 @@ export function MediaGallery() {
 
   return (
     <div className="space-y-4">
+      <div className="flex items-center justify-between mb-2">
+        <div className="flex items-center gap-2">
+          <h1 className="font-display text-2xl font-semibold text-text">Multimedia</h1>
+          <span className="text-xs font-medium text-[#A6895D] bg-[#EFE9DF] px-2 py-0.5 rounded-full">
+            {items.length} archivo{items.length !== 1 ? 's' : ''}
+          </span>
+        </div>
+        <button
+          className="flex items-center gap-2 rounded-lg bg-[#B08D57] text-[#FAF8F5] px-4 py-2 text-sm font-medium shadow-sm hover:bg-[#9A7A4E] transition-colors"
+          aria-label="Subir archivo"
+        >
+          <Plus className="w-4 h-4" aria-hidden="true" />
+          Subir archivo
+        </button>
+      </div>
+
       <div className="flex flex-wrap gap-2">
         {(['ALL', 'IMAGE', 'VIDEO', 'AUDIO'] as const).map((f) => (
-          <button key={f} onClick={() => setFilter(f)} className={`px-3 py-1 rounded-lg text-sm ${filter === f ? 'bg-secondary text-surface' : 'bg-surface border border-primary/60'}`}>
+          <button
+            key={f}
+            onClick={() => setFilter(f)}
+            className={`px-3 py-1 rounded-lg text-sm font-medium transition-colors ${
+              filter === f
+                ? 'bg-[#EFE9DF] text-[#B08D57] border border-[#B08D57]/40'
+                : 'bg-surface border border-primary/60 text-[#6E6255] hover:bg-[#F3EFE9]'
+            }`}
+          >
             {f === 'ALL' ? 'Todos' : f === 'IMAGE' ? 'Fotos' : f === 'VIDEO' ? 'Videos' : 'Audios'}
           </button>
         ))}
@@ -201,64 +236,78 @@ export function MediaGallery() {
       {!loading && loadError && <p className="text-sm text-red-600 text-center mt-8">{loadError}</p>}
       {!loading && !loadError && items.length === 0 && <p className="text-muted text-center mt-8">No hay archivos.</p>}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {items.map((it) => (
-          <div key={it.asset.id} className="rounded-2xl bg-surface border border-primary/50 overflow-hidden p-2">
-            {it.asset.media_type === 'IMAGE' && (
-              <button type="button" className="block w-full" onClick={() => setLightbox({ url: it.url, name: it.asset.original_name })} aria-label={`Ver ${it.asset.original_name} en grande`}>
-                <img
-                  src={it.thumbUrl ?? it.url}
-                  alt={it.asset.original_name}
-                  loading="lazy"
-                  decoding="async"
-                  className="w-full h-48 object-cover rounded-lg"
-                  onError={(e) => {
-                    const t = e.currentTarget;
-                    if (!t.dataset.fallback) {
-                      t.dataset.fallback = '1';
-                      t.src = it.url;
-                    }
-                  }}
-                />
-              </button>
-            )}
-            {it.asset.media_type === 'VIDEO' && <VideoPlayer src={it.url} />}
-            {it.asset.media_type === 'AUDIO' && <AudioPlayer src={it.url} />}
-            {it.asset.media_type === 'DOCUMENT' && (
-              <div className="flex items-center justify-between gap-3 px-1 py-2">
-                <span className="text-sm text-text truncate">{it.asset.original_name}</span>
-                <span className="shrink-0 flex items-center gap-3">
-                  <a href={it.url} target="_blank" rel="noreferrer" className="text-xs text-secondary hover:underline">Abrir</a>
+        {items.map((it) => {
+          const type = it.asset.media_type;
+          const dateText = formatMediaDate(it.asset.created_at);
+          return (
+            <div key={it.asset.id} className="rounded-2xl bg-surface border border-primary/50 overflow-hidden p-2 h-full flex flex-col" title={it.asset.original_name}>
+              {type === 'IMAGE' && (
+                <button type="button" className="block w-full" onClick={() => setLightbox({ url: it.url, name: it.asset.original_name })} aria-label={`Ver ${it.asset.original_name} en grande`}>
+                  <img
+                    src={it.thumbUrl ?? it.url}
+                    alt={it.asset.original_name}
+                    loading="lazy"
+                    decoding="async"
+                    className="w-full h-48 object-cover rounded-lg"
+                    onError={(e) => {
+                      const t = e.currentTarget;
+                      if (!t.dataset.fallback) {
+                        t.dataset.fallback = '1';
+                        t.src = it.url;
+                      }
+                    }}
+                  />
+                </button>
+              )}
+              {type === 'VIDEO' && <VideoPlayer src={it.url} />}
+              {type === 'AUDIO' && <AudioPlayer src={it.url} />}
+              {type === 'DOCUMENT' && (
+                <div className="flex items-center justify-between gap-3 px-1 py-2">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[11px] uppercase tracking-[0.14em] font-medium text-[#A6895D] bg-[#EFE9DF] px-1.5 py-0.5 rounded">
+                      {typeLabel(type)}
+                    </span>
+                    <span className="text-[11px] text-muted">{dateText}</span>
+                  </div>
+                  <span className="shrink-0 flex items-center gap-3">
+                    <a href={it.url} target="_blank" rel="noreferrer" className="text-xs text-secondary hover:underline">Abrir</a>
+                    <button
+                      onClick={() => setPendingDelete({ item: it })}
+                      disabled={deletingId === it.asset.id}
+                      className="shrink-0 p-1 text-[#6E6255] hover:bg-[#FDECEC] hover:text-[#D8433B] transition-colors rounded" aria-label="Eliminar archivo"
+                    >
+                      <Trash2 className="w-3 h-3" aria-hidden="true" />
+                    </button>
+                  </span>
+                </div>
+              )}
+              {type !== 'DOCUMENT' && (
+                <div className="mt-auto flex items-end justify-between gap-2 px-1 pt-2 border-t border-primary/50">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[11px] uppercase tracking-[0.14em] font-medium text-[#A6895D] bg-[#EFE9DF] px-1.5 py-0.5 rounded">
+                      {typeLabel(type)}
+                    </span>
+                    <span className="text-[11px] text-muted">{dateText}</span>
+                  </div>
                   <button
                     onClick={() => setPendingDelete({ item: it })}
                     disabled={deletingId === it.asset.id}
-                    className="text-xs text-red-600 hover:underline disabled:opacity-60"
+                    className="shrink-0 p-1 text-[#6E6255] hover:bg-[#FDECEC] hover:text-[#D8433B] transition-colors rounded" aria-label="Eliminar archivo"
                   >
-                    {deletingId === it.asset.id ? 'Eliminando…' : 'Eliminar'}
+                    <Trash2 className="w-3 h-3" aria-hidden="true" />
                   </button>
-                </span>
-              </div>
-            )}
-            {it.asset.media_type !== 'DOCUMENT' && (
-              <div className="flex items-center justify-between gap-2 px-1 pt-2">
-                <span className="text-[11px] text-muted truncate">{it.asset.original_name}</span>
-                <button
-                  onClick={() => setPendingDelete({ item: it })}
-                  disabled={deletingId === it.asset.id}
-                  className="shrink-0 text-[11px] text-red-600 hover:underline disabled:opacity-60"
-                >
-                  {deletingId === it.asset.id ? 'Eliminando…' : 'Eliminar'}
-                </button>
-              </div>
-            )}
-          </div>
-        ))}
+                </div>
+              )}
+            </div>
+          );
+        })}
       </div>
       {hasMore && (
         <div className="flex justify-center pt-2">
           <button
             onClick={() => { void loadMore(); }}
             disabled={loadingMore}
-            className="rounded-lg bg-secondary text-surface px-4 py-2 text-sm font-medium disabled:opacity-60"
+            className="rounded-lg bg-[#B08D57] text-[#FAF8F5] px-4 py-2 text-sm font-medium disabled:opacity-60 hover:bg-[#9A7A4E] transition-colors"
           >
             {loadingMore ? 'Cargando…' : `Cargar más (${items.length} de ${total})`}
           </button>
