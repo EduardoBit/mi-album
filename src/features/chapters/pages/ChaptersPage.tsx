@@ -3,10 +3,12 @@ import { ImagePlus, Plus, Trash2, X, ArrowUp, ArrowDown, Pencil } from 'lucide-r
 import { toast } from 'sonner';
 import { useChapters } from '@/features/chapters/hooks/useChapters';
 import { countMemoriesByChapter } from '@/features/chapters/services/chapters.service';
+import type { Chapter } from '@/features/chapters/types/chapter.types';
 import { getSupabaseClient } from '@/lib/supabase/client';
 import { getSignedUrl, uploadMedia, replaceMediaReference } from '@/features/memories/services/media.service';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { PageContainer } from '@/components/layout/PageContainer';
+import { useQueryClient } from '@tanstack/react-query';
 
 const COVER_MIME = ['image/jpeg', 'image/png', 'image/webp'];
 const MAX_COVER_SIZE = 15 * 1024 * 1024;
@@ -86,6 +88,7 @@ function CoverPreview({ coverUrl, onRemove, onSelect, uploading, file, fileInput
 export function ChaptersPage() {
   const { data: chapters, coupleId, create, update, remove, reorder } = useChapters();
   const { user } = useAuth();
+  const queryClient = useQueryClient();
 
   const [openCreate, setOpenCreate] = useState(false);
   const [openEdit, setOpenEdit] = useState(false);
@@ -193,6 +196,10 @@ export function ChaptersPage() {
       end_date: formEnd || null,
       position: chapters?.length ?? 0,
     });
+    queryClient.setQueryData(['chapters', coupleId], (old: Chapter[] | undefined) =>
+      old ? [...old, chapter] : [chapter],
+    );
+    queryClient.invalidateQueries({ queryKey: ['chapters', coupleId] });
     if (coverFile && user) {
       setCoverUploading(true);
       try {
@@ -218,7 +225,7 @@ export function ChaptersPage() {
 
   const handleSaveEdit = async () => {
     if (!editingId || !formTitle.trim() || !coupleId) return;
-    await update.mutateAsync({
+    const updatedChapter = await update.mutateAsync({
       id: editingId,
       input: {
         title: formTitle.trim(),
@@ -230,6 +237,10 @@ export function ChaptersPage() {
         end_date: formEnd || null,
       },
     });
+    queryClient.setQueryData(['chapters', coupleId], (old: Chapter[] | undefined) =>
+      old?.map((c) => (c.id === editingId ? { ...c, ...updatedChapter } : c)) ?? [],
+    );
+    queryClient.invalidateQueries({ queryKey: ['chapters', coupleId] });
     if (coverFile && user) {
       setCoverUploading(true);
       const previousCover = chapters?.find((c) => c.id === editingId)?.cover_media_id ?? null;
