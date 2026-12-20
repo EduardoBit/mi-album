@@ -1,8 +1,9 @@
 import { useState, useEffect, useRef } from 'react';
+import { toast } from 'sonner';
 import { useMemories } from '@/features/memories/hooks/useMemories';
 import { useChapters } from '@/features/chapters/hooks/useChapters';
 import { getMediaByMemory } from '@/features/memories/services/memories.service';
-import { getSignedUrl } from '@/features/memories/services/media.service';
+import { getSignedUrl, getMediaAssetUsage } from '@/features/memories/services/media.service';
 import { VideoPlayer } from '@/features/media/components/VideoPlayer';
 import { AudioPlayer } from '@/features/media/components/AudioPlayer';
 import { MemoryModal } from '@/features/memories/components/MemoryModal';
@@ -11,7 +12,10 @@ import {
   MEMORY_CATEGORY_LABELS,
   MOMENT_TYPE_LABELS,
 } from '@/features/memories/types/memory.types';
-import { Pencil, Trash2, Heart, Plus } from 'lucide-react';
+import {
+  Pencil, Trash2, Heart, Plus,
+} from 'lucide-react';
+import type { MediaAsset } from '@/features/memories/types/memory.types';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 
@@ -36,7 +40,7 @@ function isFutureDate(value: string): boolean {
 }
 
 export function MemoriesPage() {
-  const { data: memories, favorite, softDelete, hardDelete, coupleId } = useMemories();
+  const { data: memories, favorite, softDelete, restore, hardDelete, coupleId } = useMemories();
   const { data: chapters } = useChapters();
   const [showDeleted, setShowDeleted] = useState(false);
   const [mediaUrls, setMediaUrls] = useState<Record<string, { url: string; type: string }>>({});
@@ -47,10 +51,29 @@ export function MemoriesPage() {
     loadedRef.current.clear();
   }, [reloadKey]);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [confirmRestoreId, setConfirmRestoreId] = useState<string | null>(null);
+  const [hardDeleteInfo, setHardDeleteInfo] = useState<{ toDelete: number; toKeep: number } | null>(null);
   const [openModal, setOpenModal] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
 
   const memoryToEdit = memories?.find((m) => m.id === editingId) ?? null;
+
+  const handleDeleteClick = async (memoryId: string) => {
+    const media = await getMediaByMemory(memoryId).catch(() => [] as MediaAsset[]);
+    const usageMap = media.length ? await getMediaAssetUsage(media.map((a) => a.id)).catch(() => new Map<string, string>()) : new Map<string, string>();
+    let toDelete = 0;
+    let toKeep = 0;
+    for (const a of media) {
+      const u = usageMap.get(a.id);
+      if (u === 'Recuerdo' || u === 'Archivo independiente') {
+        toDelete += 1;
+      } else {
+        toKeep += 1;
+      }
+    }
+    setHardDeleteInfo({ toDelete, toKeep });
+    setConfirmDeleteId(memoryId);
+  };
 
   useEffect(() => {
     if (!memories) return;
@@ -208,12 +231,29 @@ export function MemoriesPage() {
                         <Pencil className="w-3 h-3" aria-hidden="true" />
                       </button>
                     )}
-                    <button
-                      onClick={m.deleted_at ? () => setConfirmDeleteId(m.id) : () => softDelete.mutate(m.id)}
-                      className="text-xs text-muted hover:text-red-600 p-1.5" aria-label="Eliminar"
-                    >
-                      <Trash2 className="w-3 h-3" aria-hidden="true" />
-                    </button>
+                    {m.deleted_at ? (
+                      <>
+                        <button
+                          onClick={() => setConfirmRestoreId(m.id)}
+                          className="text-xs p-1.5 text-[#B08D57] hover:text-[#9A7A4E]" aria-label="Restaurar"
+                        >
+                          <span aria-hidden="true">↺</span>
+                        </button>
+                        <button
+                          onClick={() => void handleDeleteClick(m.id)}
+                          className="text-xs p-1.5 text-muted hover:text-red-600" aria-label="Eliminar permanente"
+                        >
+                          <Trash2 className="w-3 h-3" aria-hidden="true" />
+                        </button>
+                      </>
+                    ) : (
+                      <button
+                        onClick={() => { softDelete.mutate(m.id); toast.success('El recuerdo se ha movido a la papelera. Sus fotografías y archivos se conservarán para que puedas restaurarlo.'); }}
+                        className="text-xs p-1.5 text-muted hover:text-red-600" aria-label="Mover a papelera"
+                      >
+                        <Trash2 className="w-3 h-3" aria-hidden="true" />
+                      </button>
+                    )}
                   </div>
                 </div>
                 {m.description && <p className="text-sm text-secondary line-clamp-2">{m.description}</p>}
@@ -256,9 +296,34 @@ export function MemoriesPage() {
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
           <div className="bg-surface rounded-2xl p-6 max-w-sm space-y-4">
             <p className="text-text">¿Eliminar este recuerdo para siempre? Esta acción no se puede deshacer.</p>
+            {hardDeleteInfo && (
+              <div className="space-y-1 pt-2">
+                <p className="text-sm text-text">
+                  Se eliminarán {hardDeleteInfo.toDelete} archivo{hardDeleteInfo.toDelete !== 1 ? 's' : ''}.
+                </p>
+                {hardDeleteInfo.toKeep > 0 && (
+                  <p className="text-sm text-secondary">
+                    Se conservarán {hardDeleteInfo.toKeep} archivo{hardDeleteInfo.toKeep !== 1 ? 's' : ''} por seguir en uso.
+                  </p>
+                )}
+              </div>
+            )}
             <div className="flex gap-2 justify-end">
-              <button onClick={() => setConfirmDeleteId(null)} className="rounded-lg border border-primary/60 px-4 py-2 text-sm">Cancelar</button>
-              <button onClick={() => { hardDelete.mutate(confirmDeleteId); setConfirmDeleteId(null); }} className="rounded-lg bg-[#B08D57] text-[#FAF8F5] px-4 py-2 text-sm">Eliminar</button>
+              <button onClick={() => { setConfirmDeleteId(null); setHardDeleteInfo(null); }} className="rounded-lg border border-primary/60 px-4 py-2 text-sm">Cancelar</button>
+              <button onClick={() => { hardDelete.mutate(confirmDeleteId); setConfirmDeleteId(null); setHardDeleteInfo(null); }} className="rounded-lg bg-[#B08D57] text-[#FAF8F5] px-4 py-2 text-sm">Eliminar</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {confirmRestoreId && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <div className="bg-surface rounded-2xl p-6 max-w-sm space-y-4">
+            <p className="text-text">¿Restaurar este recuerdo?</p>
+            <p className="text-sm text-secondary">Sus fotografías y archivos quedarán disponibles nuevamente.</p>
+            <div className="flex gap-2 justify-end">
+              <button onClick={() => setConfirmRestoreId(null)} className="rounded-lg border border-primary/60 px-4 py-2 text-sm">Cancelar</button>
+              <button onClick={() => { restore.mutate(confirmRestoreId); setConfirmRestoreId(null); toast.success('Recuerdo restaurado'); }} className="rounded-lg bg-[#B08D57] text-[#FAF8F5] px-4 py-2 text-sm">Restaurar</button>
             </div>
           </div>
         </div>

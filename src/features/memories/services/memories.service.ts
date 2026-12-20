@@ -1,4 +1,5 @@
 import { getSupabaseClient } from '@/lib/supabase/client';
+import { deleteMediaAssetSafely } from '@/features/memories/services/media.service';
 import type { Memory, MediaAsset } from '@/features/memories/types/memory.types';
 
 export async function getMemories(coupleId: string): Promise<Memory[]> {
@@ -73,8 +74,35 @@ export async function restoreMemory(id: string): Promise<void> {
 
 export async function hardDeleteMemory(id: string): Promise<void> {
   const supabase = getSupabaseClient();
+
+  // Obtener los archivos asociados antes de borrar la memoria
+  const { data: mediaAssets } = await supabase
+    .from('media_assets')
+    .select('id')
+    .eq('memory_id', id);
+
+  // Borrar la memoria (ON DELETE SET NULL pondrá memory_id = NULL en los assets)
   const { error } = await supabase.from('memories').delete().eq('id', id);
   if (error) throw error;
+
+  // Limpiar los archivos que ya no tengan otras referencias
+  if (mediaAssets?.length) {
+    for (const asset of mediaAssets) {
+      try {
+        await deleteMediaAssetSafely(asset.id);
+      } catch (err) {
+        if (err instanceof Error && err.message.includes('todavía está en uso')) {
+          // El archivo sigue referenciado por otro recuerdo, viaje o portada; conservarlo
+          continue;
+        }
+        if (err instanceof Error && err.name === 'MediaCleanupQueuedError') {
+          // El borrado físico falló pero quedó en cola para reintento; no bloquear
+          continue;
+        }
+        throw err;
+      }
+    }
+  }
 }
 
 export async function toggleFavorite(id: string, value: boolean): Promise<void> {
