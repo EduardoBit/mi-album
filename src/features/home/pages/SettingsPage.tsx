@@ -10,6 +10,14 @@ import { PageContainer } from '@/components/layout/PageContainer';
 const COVER_MIME = ['image/jpeg', 'image/png', 'image/webp'];
 const MAX_COVER_SIZE = 15 * 1024 * 1024;
 
+function Label({ k }: { k: string }) {
+  return (
+    <p className="text-[10px] font-medium tracking-[0.16em] uppercase text-[#8C7B65] mb-1">
+      {k}
+    </p>
+  );
+}
+
 type CoupleData = {
   couple_id: string;
   couples: {
@@ -148,70 +156,99 @@ export function SettingsPage() {
 
   return (
     <PageContainer>
-      <div className="max-w-md mx-auto space-y-6">
-        <h1 className="font-display text-2xl font-semibold text-text">Configuración</h1>
-
-        <div className="space-y-2">
-          <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Nombre del álbum" className="w-full rounded-lg border border-primary/60 px-3 py-2 bg-background" />
-          <textarea value={dedication} onChange={(e) => setDedication(e.target.value)} maxLength={1500} rows={6} placeholder="Dedicatoria" className="w-full rounded-lg border border-primary/60 px-3 py-2 bg-background" />
-          <p className="text-right text-xs text-muted">{dedication.length} / 1500</p>
-          <input type="date" value={start} onChange={(e) => setStart(e.target.value)} className="w-full rounded-lg border border-primary/60 px-3 py-2 bg-background" />
-          <button onClick={handleSave} disabled={busy} className="w-full rounded-lg bg-secondary text-surface py-2 font-medium disabled:opacity-60">
-            {saving ? 'Guardando…' : 'Guardar'}
-          </button>
+      <div className="max-w-xl mx-auto space-y-8">
+        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
+          <div>
+            <h1 className="font-display text-2xl font-semibold text-text">Configuración</h1>
+            <p className="text-sm italic text-muted">Personaliza los detalles y la portada de nuestro libro</p>
+          </div>
         </div>
 
-        <div className="space-y-3 border-t border-primary/40 pt-4">
-          <h2 className="font-display text-lg font-semibold text-text">Fotografía de portada</h2>
+        <div className="rounded-2xl bg-white/80 border border-[#E8E0D5] p-6 sm:p-8 space-y-6">
+          {/* Datos generales */}
+          <div className="space-y-3">
+            <Label k="TÍTULO DEL ÁLBUM" />
+            <input value={name} onChange={(e) => setName(e.target.value)} className="w-full rounded-lg border border-primary/60 px-3 py-2 bg-background" />
 
-          <div className="flex justify-center">
-            {previewUrl ? (
-              <img src={previewUrl} alt="Vista previa de la portada" className="w-40 aspect-[3/4] object-cover rounded-r-[12px] rounded-l-[2px] border border-primary/60" />
-            ) : coverUrl ? (
-              <img src={coverUrl} alt="Portada actual" className="w-40 aspect-[3/4] object-cover rounded-r-[12px] rounded-l-[2px] border border-primary/60" />
-            ) : (
-              <div className="w-40 aspect-[3/4] flex items-center justify-center rounded-r-[12px] rounded-l-[2px] border border-dashed border-primary/60 text-xs text-muted">
-                Sin portada
+            <div className="flex items-end gap-2">
+              <div className="flex-1">
+                <Label k="INTRODUCCIÓN / DEDICATORIA" />
+                <textarea
+                  value={dedication}
+                  onChange={(e) => setDedication(e.target.value)}
+                  maxLength={1500}
+                  rows={6}
+                  className="w-full rounded-lg border border-primary/60 px-3 py-2 bg-background [scrollbar-width:thin] [scrollbar-color:#B08D57_transparent]"
+                />
               </div>
-            )}
+              <p className="text-xs text-[#A6895D]">{dedication.length} / 1500</p>
+            </div>
+
+            <Label k="FECHA DE INICIO" />
+            <input type="date" value={start} onChange={(e) => setStart(e.target.value)} className="w-full rounded-lg border border-primary/60 px-3 py-2 bg-background" />
           </div>
 
-          <input
-            ref={fileInputRef}
-            id="cover-file"
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            onChange={handleSelectFile}
-            disabled={uploading}
-            className="hidden"
-          />
-          <label
-            htmlFor="cover-file"
-            className={`flex items-center justify-center gap-2 w-full rounded-lg border border-primary/60 bg-surface px-4 py-3 text-sm font-medium text-text cursor-pointer transition-colors hover:bg-primary/20 ${uploading ? 'opacity-60 pointer-events-none' : ''}`}
-          >
-            <ImagePlus className="w-4 h-4" aria-hidden="true" />
-            {selectedFile ? 'Cambiar imagen seleccionada' : 'Seleccionar fotografía'}
-          </label>
+          <button onClick={handleSave} disabled={busy} className="w-full rounded-lg bg-[#B08D57] text-[#FAF8F5] py-2 font-medium shadow-md hover:bg-[#9A7A4E] disabled:opacity-60 transition-colors">
+            {saving ? 'Guardando…' : 'Guardar cambios'}
+          </button>
 
-          {selectedFile && (
-            <div className="space-y-2">
-              <p className="text-xs text-muted truncate">{selectedFile.name}</p>
-              <div className="flex gap-2">
-                <button onClick={handleSaveCover} disabled={busy} className="flex-1 rounded-lg bg-secondary text-surface py-2 text-sm font-medium disabled:opacity-60">
-                  {uploading ? 'Subiendo…' : 'Guardar portada'}
-                </button>
-                <button onClick={handleCancelSelection} disabled={uploading} className="flex-1 rounded-lg border border-primary/60 py-2 text-sm font-medium disabled:opacity-60">
-                  Cancelar
-                </button>
+          {/* Fotografía de portada */}
+          <div className="space-y-3">
+            <h2 className="font-display text-lg font-semibold text-text">Fotografía de portada</h2>
+
+            <div className="flex flex-col sm:flex-row gap-3 items-start">
+              <div className="flex justify-center">
+                {previewUrl ? (
+                  <img src={previewUrl} alt="Vista previa de la portada" className="w-40 aspect-[3/4] object-cover rounded-r-[12px] rounded-l-[2px] border border-primary/60" />
+                ) : coverUrl ? (
+                  <img src={coverUrl} alt="Portada actual" className="w-40 aspect-[3/4] object-cover rounded-r-[12px] rounded-l-[2px] border border-primary/60" />
+                ) : (
+                  <div className="w-40 aspect-[3/4] flex items-center justify-center rounded-r-[12px] rounded-l-[2px] border border-dashed border-primary/60 text-xs text-muted">
+                    Sin portada
+                  </div>
+                )}
+              </div>
+
+              <div className="flex flex-col gap-2 w-full sm:w-auto sm:ml-4">
+                <input
+                  ref={fileInputRef}
+                  id="cover-file"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={handleSelectFile}
+                  disabled={uploading}
+                  className="hidden"
+                />
+                <label
+                  htmlFor="cover-file"
+                  className={`flex items-center justify-center gap-2 rounded-lg border border-dashed border-[#B08D57] bg-[#FAF9F6] px-4 py-3 text-sm font-medium text-[#A6895D] cursor-pointer transition-colors hover:bg-[#EFE9DF] hover:text-[#B08D57] ${uploading ? 'opacity-60 pointer-events-none' : ''}`}
+                >
+                  <ImagePlus className="w-4 h-4" aria-hidden="true" />
+                  {selectedFile ? 'Cambiar imagen seleccionada' : 'Seleccionar fotografía'}
+                </label>
+
+                {selectedFile && (
+                  <div className="space-y-1.5">
+                    <p className="text-xs text-muted truncate">{selectedFile.name}</p>
+                    <div className="flex gap-2">
+                      <button onClick={handleSaveCover} disabled={busy} className="flex-1 rounded-lg bg-[#B08D57] text-[#FAF8F5] py-2 text-sm font-medium shadow-sm hover:bg-[#9A7A4E] disabled:opacity-60 transition-colors">
+                        {uploading ? 'Subiendo…' : 'Guardar portada'}
+                      </button>
+                      <button onClick={handleCancelSelection} disabled={uploading} className="flex-1 rounded-lg border border-[#FBE9E7] py-2 text-sm font-medium text-[#D8433B] hover:bg-[#FDECEC] disabled:opacity-60 transition-colors">
+                        Cancelar
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {!selectedFile && coverUrl && (
+                  <button onClick={handleRemoveCover} disabled={busy} className="w-full rounded-lg border border-[#FBE9E7] py-2 text-sm font-medium text-[#D8433B] hover:bg-[#FDECEC] disabled:opacity-60 transition-colors">
+                    Quitar fotografía
+                  </button>
+                )}
               </div>
             </div>
-          )}
-
-          {!selectedFile && coverUrl && (
-            <button onClick={handleRemoveCover} disabled={busy} className="w-full rounded-lg border border-primary/60 py-2 text-sm font-medium disabled:opacity-60">
-              Quitar fotografía
-            </button>
-          )}
+          </div>
         </div>
       </div>
     </PageContainer>
