@@ -2,6 +2,7 @@ import { useState, useCallback } from 'react';
 import { toast } from 'sonner';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { getSupabaseClient } from '@/lib/supabase/client';
+import { getSignedUrl } from '@/features/memories/services/media.service';
 import { Upload } from 'lucide-react';
 
 function Label({ k }: { k: string }) {
@@ -33,21 +34,23 @@ type CapsuleModalProps = {
   onDone: () => void;
 };
 
-// Convierte un ISO string de Supabase (UTC) a formato datetime-local (hora local del navegador)
-function toLocalDateTime(isoString: string | null): string {
-  if (!isoString) return '';
-  const d = new Date(isoString);
+// Convierte un string de fecha/hora de Supabase (TIMESTAMP, sin zona horaria) a formato datetime-local para el input
+function toLocalDateTime(value: string | null): string {
+  if (!value) return '';
+  // Si ya viene en formato datetime-local (YYYY-MM-DDTHH:mm), devolver tal cual
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) return value;
+  // Si viene con zona horaria (ISO), extraer solo la parte de fecha y hora
+  const d = new Date(value);
   if (isNaN(d.getTime())) return '';
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-// Convierte un string datetime-local (hora local) a ISO string (UTC) para Supabase
+// Valida y prepara un valor datetime-local para guardar en Supabase (TIMESTAMP, sin zona horaria)
 function toUtcIso(localDateTime: string): string | null {
   if (!localDateTime) return null;
-  const d = new Date(localDateTime);
-  if (isNaN(d.getTime())) return null;
-  return d.toISOString();
+  // Ya está en formato datetime-local, devolver tal cual para almacenar en TIMESTAMP
+  return localDateTime;
 }
 
 const ITEM_TYPE_LABELS: Record<CapsuleItemType, string> = {
@@ -144,6 +147,15 @@ export function CapsuleModal({ initial, items, coupleId, onDone }: CapsuleModalP
     updateItemField(itemId, 'file', null);
     updateItemField(itemId, 'previewUrl', null);
     updateItemField(itemId, 'original_name', null);
+  };
+
+  const previewCapsuleItem = async (storagePath: string) => {
+    try {
+      const url = await getSignedUrl(storagePath);
+      window.open(url, '_blank');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'No se pudo obtener la vista previa.');
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -333,95 +345,133 @@ export function CapsuleModal({ initial, items, coupleId, onDone }: CapsuleModalP
 
             {formItems.length > 0 && (
               <div className="space-y-2">
-                {formItems.map((item) => (
-                  <div
-                    key={item.id}
-                    className="rounded-xl border border-primary/50 p-3 bg-[#FAF9F6]"
-                  >
-                    <div className="flex items-start justify-between gap-2 mb-2">
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-[10px] text-[#B08D57]">{ITEM_TYPE_ICONS[item.type]}</span>
-                        <span className="text-[10px] uppercase tracking-[0.14em] font-medium text-[#6E6255]">
-                          {ITEM_TYPE_LABELS[item.type]}
-                        </span>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => removeItem(item.id)}
-                        className="p-1 text-[#A89A89] hover:text-[#D8433B] hover:bg-[#FDECEC] rounded transition-colors" aria-label="Quitar tesoro"
-                      >
-                        ×
-                      </button>
-                    </div>
-
-                    {item.type === 'letter' || item.type === 'note' ? (
-                      <div className="space-y-1">
-                        <div className="space-y-0.5">
-                          <Label k="TÍTULO" />
-                          <input
-                            value={item.title}
-                            onChange={(e) => updateItemField(item.id, 'title', e.target.value)}
-                            placeholder="Título de la carta o nota"
-                            className={inputClass}
-                          />
+                {formItems.map((item) => {
+                  const isExisting = !!item.storage_path;
+                  return (
+                    <div
+                      key={item.id}
+                      className={`rounded-xl border p-3 ${isExisting ? 'border-[#B08D57]/40 bg-[#FAF9F6]' : 'border-primary/50 bg-[#FAF9F6]'}`}
+                    >
+                      <div className="flex items-start justify-between gap-2 mb-2">
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-[10px] text-[#B08D57]">{ITEM_TYPE_ICONS[item.type]}</span>
+                          <span className="text-[10px] uppercase tracking-[0.14em] font-medium text-[#6E6255]">
+                            {ITEM_TYPE_LABELS[item.type]}
+                          </span>
+                          {isExisting && (
+                            <span className="text-[10px] text-[#A6895D] bg-[#EFE9DF] px-1.5 py-0.5 rounded-full">
+                              Ya sellado
+                            </span>
+                          )}
                         </div>
-                        <div className="space-y-0.5">
-                          <Label k="CONTENIDO" />
-                          <textarea
-                            value={item.content}
-                            onChange={(e) => updateItemField(item.id, 'content', e.target.value)}
-                            rows={3}
-                            placeholder="Escribe el mensaje…"
-                            className={textareaClass}
-                          />
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="space-y-1">
-                        <div className="space-y-0.5">
-                          <Label k="TÍTULO" />
-                          <input
-                            value={item.title}
-                            onChange={(e) => updateItemField(item.id, 'title', e.target.value)}
-                            placeholder="Título del archivo"
-                            className={inputClass}
-                          />
-                        </div>
-                        <label
-                          htmlFor={`file-${item.id}-${fileInputKey}`}
-                          className="flex flex-col items-center gap-1.5 rounded-lg border-2 border-dashed border-primary/60 px-3 py-3 bg-[#FAF9F6] text-[#6E6255] text-[10px] uppercase tracking-[0.14em] font-medium hover:border-[#B08D57] hover:text-[#B08D57] transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                        <button
+                          type="button"
+                          onClick={() => removeItem(item.id)}
+                          disabled={isExisting}
+                          className={`p-1 text-[#A89A89] hover:text-[#D8433B] hover:bg-[#FDECEC] rounded transition-colors ${
+                            isExisting ? 'opacity-50 cursor-not-allowed' : ''
+                          }`} aria-label="Quitar tesoro"
                         >
-                          <Upload className="w-5 h-5 text-[#A6895D]" aria-hidden="true" />
-                          {item.file ? 'Cambiar archivo' : 'Subir foto / audio / video'}
-                          <input
-                            id={`file-${item.id}-${fileInputKey}`}
-                            type="file"
-                            accept="image/*,audio/*,video/*"
-                            key={`file-${item.id}-${fileInputKey}`}
-                            onChange={(e) => handleFileChange(item.id, e)}
-                            disabled={item.uploading}
-                            className="hidden"
-                          />
-                        </label>
-                        {item.file && (
-                          <div className="flex items-center gap-1.5 mt-1">
-                            <span className="text-[10px] text-muted truncate">{item.file.name}</span>
-                            <button
-                              type="button"
-                              onClick={() => removeFile(item.id)}
-                              className="p-1 text-[#D8433B] hover:bg-[#FDECEC] rounded transition-colors" aria-label="Quitar archivo"
-                            >
-                              ×
-                            </button>
-                          </div>
-                        )}
-                        {item.previewUrl && item.type === 'photo' && (
-                          <img src={item.previewUrl} alt="Vista previa" className="w-16 h-16 rounded-lg object-cover mt-1" />
-                        )}
+                          ×
+                        </button>
                       </div>
-                    )}
-                  </div>
-                ))}
+
+                      {isExisting && item.type === 'letter' && item.content ? (
+                        <div className="space-y-1">
+                          <div className="space-y-0.5">
+                            <Label k="CONTENIDO" />
+                            <div className="bg-[#FAF7F2] border border-primary/40 rounded-lg p-3 text-sm text-secondary italic overflow-hidden max-h-32">
+                              «{item.content}»
+                            </div>
+                            <p className="text-[10px] text-[#A6895D] mt-1">
+                              ⚠️ Contenido sellado. No se puede editar hasta que se abra la cápsula.
+                            </p>
+                          </div>
+                        </div>
+                      ) : item.type === 'letter' || item.type === 'note' ? (
+                        <div className="space-y-1">
+                          <div className="space-y-0.5">
+                            <Label k="TÍTULO" />
+                            <input
+                              value={item.title}
+                              onChange={(e) => updateItemField(item.id, 'title', e.target.value)}
+                              placeholder="Título de la carta o nota"
+                              className={inputClass}
+                            />
+                          </div>
+                          <div className="space-y-0.5">
+                            <Label k="CONTENIDO" />
+                            <textarea
+                              value={item.content}
+                              onChange={(e) => updateItemField(item.id, 'content', e.target.value)}
+                              rows={3}
+                              placeholder="Escribe el mensaje…"
+                              className={textareaClass}
+                            />
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="space-y-1">
+                          <div className="space-y-0.5">
+                            <Label k="TÍTULO" />
+                            <input
+                              value={item.title}
+                              onChange={(e) => updateItemField(item.id, 'title', e.target.value)}
+                              placeholder="Título del archivo"
+                              className={inputClass}
+                            />
+                          </div>
+                          {isExisting && item.original_name ? (
+                            <div className="flex items-center gap-2 mt-1">
+                              <span className="text-[10px] text-muted truncate">{item.original_name}</span>
+                              {item.type === 'photo' && item.storage_path ? (
+                                <button
+                                  onClick={() => previewCapsuleItem(item.storage_path!)}
+                                  className="text-[10px] text-[#B08D57] hover:underline flex items-center gap-1" aria-label="Vista previa"
+                                >
+                                  Ver
+                                </button>
+                              ) : null}
+                              <span className="text-[10px] text-muted">· Ya guardado</span>
+                            </div>
+                          ) : (
+                            <label
+                              htmlFor={`file-${item.id}-${fileInputKey}`}
+                              className="flex flex-col items-center gap-1.5 rounded-lg border-2 border-dashed border-primary/60 px-3 py-3 bg-[#FAF9F6] text-[#6E6255] text-[10px] uppercase tracking-[0.14em] font-medium hover:border-[#B08D57] hover:text-[#B08D57] transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                            >
+                              <Upload className="w-5 h-5 text-[#A6895D]" aria-hidden="true" />
+                              {item.file ? 'Cambiar archivo' : 'Subir foto / audio / video'}
+                              <input
+                                id={`file-${item.id}-${fileInputKey}`}
+                                type="file"
+                                accept="image/*,audio/*,video/*"
+                                key={`file-${item.id}-${fileInputKey}`}
+                                onChange={(e) => handleFileChange(item.id, e)}
+                                disabled={item.uploading}
+                                className="hidden"
+                              />
+                            </label>
+                          )}
+                          {item.file && (
+                            <div className="flex items-center gap-1.5 mt-1">
+                              <span className="text-[10px] text-muted truncate">{item.file.name}</span>
+                              <button
+                                type="button"
+                                onClick={() => removeFile(item.id)}
+                                className="p-1 text-[#D8433B] hover:bg-[#FDECEC] rounded transition-colors" aria-label="Quitar archivo"
+                              >
+                                ×
+                              </button>
+                            </div>
+                          )}
+                          {item.previewUrl && item.type === 'photo' && !isExisting && (
+                            <img src={item.previewUrl} alt="Vista previa" className="w-16 h-16 rounded-lg object-cover mt-1" />
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             )}
           </div>
