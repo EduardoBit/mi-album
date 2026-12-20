@@ -161,6 +161,14 @@ AS $$
           WHEN (SELECT COUNT(*) FROM public.memory_media_assets WHERE media_asset_id = a.id) > 1 THEN 'Compartido'
           ELSE 'Recuerdo en papelera'
         END
+      WHEN EXISTS (
+        SELECT 1 FROM public.memories m
+        WHERE m.id = a.memory_id AND m.deleted_at IS NOT NULL
+      ) THEN
+        CASE
+          WHEN EXISTS (SELECT 1 FROM public.memory_media_assets WHERE media_asset_id = a.id) THEN 'Compartido'
+          ELSE 'Recuerdo en papelera'
+        END
       WHEN EXISTS (SELECT 1 FROM public.trips t WHERE t.id = a.trip_id) THEN 'Foto de viaje'
       ELSE 'Archivo independiente'
     END AS usage
