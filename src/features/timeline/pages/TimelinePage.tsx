@@ -134,16 +134,12 @@ export function TimelinePage() {
         <section key={y} className="mb-8">
           <h2 className="font-display text-xl font-semibold text-text mb-3">{y}</h2>
           <div className="relative border-l-2 border-primary/40 pl-4">
-            <span className="absolute -left-[calc(50%+1px)] top-0 h-full w-[1px] bg-primary/40 hidden md:block" aria-hidden="true" />
-            {groupedPast[y]?.map((m, idx) => {
-              const isLast = idx === (groupedPast[y]?.length ?? 1) - 1;
+            <span className="absolute left-[1px] top-0 bottom-0 w-2 bg-primary/40 hidden md:block" aria-hidden="true" />
+            {groupedPast[y]?.map((m) => {
               const chTitle = chapterTitle(m.chapter_id);
               return (
                 <div key={m.id} className="relative rounded-xl bg-surface border border-primary/50 p-4 mb-3 last:mb-0">
-                  <div className="absolute -left-[calc(50%+8px)] top-3 w-3 h-3 rounded-full bg-[#FAF7F2] border-2 border-primary/60 z-10" aria-hidden="true" />
-                  {!isLast && (
-                    <span className="absolute -left-[calc(50%+1px)] top-[3.75rem] bottom-1 w-[1px] bg-primary/40 hidden md:block" aria-hidden="true" />
-                  )}
+                  <div className="absolute left-[1px] -ml-[1px] top-3 w-3 h-3 rounded-full bg-[#FAF7F2] border-2 border-primary/60 z-10" aria-hidden="true" />
                   <div className="flex flex-col md:flex-row md:items-start gap-3">
                     {coverUrls[m.id] && (
                       <img
