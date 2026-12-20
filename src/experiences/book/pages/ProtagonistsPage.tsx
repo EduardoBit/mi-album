@@ -211,7 +211,7 @@ export function ProtagonistsPage() {
                 <div className="flex flex-col h-full">
                   <div className="flex-1 flex flex-col justify-center items-center text-center px-8 overflow-y-auto pt-10 md:pt-16">
                     {presentationUrl ? (
-                      <div className="relative w-64 sm:w-80 aspect-[3/4] bg-white p-1.5 ring-1 ring-[#B08D57]/30 shadow-sm max-h-[240px] flex items-center justify-center overflow-hidden mb-6">
+                      <div className="relative w-[220px] sm:w-[260px] mx-auto aspect-[3/4] bg-white p-1.5 ring-1 ring-[#B08D57]/30 shadow-sm flex items-center justify-center overflow-hidden mb-6">
                         <img src={presentationUrl} alt="Foto de pareja" className="w-full h-full object-cover object-center" />
                       </div>
                     ) : (
@@ -236,7 +236,7 @@ export function ProtagonistsPage() {
                     <h2 className="font-display text-xl text-[#2C2520] leading-snug">Dos personas, dos mundos y una historia que decidieron compartir</h2>
                     <OrnamentalDivider className="my-4" />
                     {presentationUrl ? (
-                      <div className="relative w-64 sm:w-80 aspect-[3/4] bg-white p-1.5 ring-1 ring-[#B08D57]/30 shadow-sm max-h-[240px] flex items-center justify-center overflow-hidden mb-6">
+                      <div className="relative w-[220px] sm:w-[260px] mx-auto aspect-[3/4] bg-white p-1.5 ring-1 ring-[#B08D57]/30 shadow-sm flex items-center justify-center overflow-hidden mb-6">
                         <img src={presentationUrl} alt="Foto de pareja" className="w-full h-full object-cover object-center" />
                       </div>
                     ) : (

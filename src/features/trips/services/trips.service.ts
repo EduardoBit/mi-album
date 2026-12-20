@@ -1,4 +1,5 @@
 import { getSupabaseClient } from '@/lib/supabase/client';
+import { deleteTripWithCleanup } from '@/features/memories/services/media.service';
 import type { Trip } from '@/features/trips/types/trip.types';
 
 export async function getTrips(coupleId: string): Promise<Trip[]> {
@@ -42,9 +43,7 @@ export async function updateTrip(id: string, input: Partial<Omit<Trip, 'id' | 'c
 }
 
 export async function deleteTrip(id: string): Promise<void> {
-  const supabase = getSupabaseClient();
-  const { error } = await supabase.from('trips').delete().eq('id', id);
-  if (error) throw error;
+  await deleteTripWithCleanup(id);
 }
 
 export async function getMemoriesByTrip(tripId: string) {

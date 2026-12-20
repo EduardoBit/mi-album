@@ -4,7 +4,7 @@ import { ImagePlus } from 'lucide-react';
 import { useHomeData } from '@/features/home/hooks/useHomeData';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { getSupabaseClient } from '@/lib/supabase/client';
-import { getSignedUrl, uploadMedia, deleteMediaAsset } from '@/features/memories/services/media.service';
+import { getSignedUrl, uploadMedia, replaceMediaReference, deleteMediaAssetSafely } from '@/features/memories/services/media.service';
 import { PageContainer } from '@/components/layout/PageContainer';
 
 const COVER_MIME = ['image/jpeg', 'image/png', 'image/webp'];
@@ -96,23 +96,19 @@ export function SettingsPage() {
   const handleSaveCover = async () => {
     if (!selectedFile || !member?.couple_id || !user || uploading) return;
     setUploading(true);
-    let created: { id: string; storage_path: string } | null = null;
     try {
       const asset = await uploadMedia({ coupleId: member.couple_id, memoryId: null, file: selectedFile, userId: user.id });
-      created = { id: asset.id, storage_path: asset.storage_path };
-      const supabase = getSupabaseClient();
-      const { error } = await supabase
-        .from('couples')
-        .update({ cover_media_id: asset.id })
-        .eq('id', member.couple_id);
-      if (error) throw error;
+      await replaceMediaReference({
+        table: 'couples',
+        id: member.couple_id,
+        column: 'cover_media_id',
+        newMediaId: asset.id,
+        previousMediaId: coverMediaId,
+      });
       await refetch();
       handleCancelSelection();
       toast.success('Fotografía de portada actualizada');
     } catch (err) {
-      if (created) {
-        try { await deleteMediaAsset(created.id, created.storage_path); } catch { /* noop */ }
-      }
       toast.error(err instanceof Error ? err.message : 'No se pudo guardar la portada');
     } finally {
       setUploading(false);
@@ -123,6 +119,7 @@ export function SettingsPage() {
     if (!member?.couple_id || uploading) return;
     setUploading(true);
     try {
+      const previous = coverMediaId;
       const supabase = getSupabaseClient();
       const { error } = await supabase
         .from('couples')
@@ -130,6 +127,15 @@ export function SettingsPage() {
         .eq('id', member.couple_id);
       if (error) throw error;
       await refetch();
+      if (previous) {
+        try {
+          await deleteMediaAssetSafely(previous);
+        } catch (err) {
+          if (!(err instanceof Error && err.message.includes('todavía está en uso'))) {
+            console.warn('No se pudo limpiar la portada anterior:', err);
+          }
+        }
+      }
       toast.success('Fotografía de portada eliminada');
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'No se pudo quitar la portada');

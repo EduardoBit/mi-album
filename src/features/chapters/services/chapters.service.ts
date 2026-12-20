@@ -1,4 +1,5 @@
 import { getSupabaseClient } from '@/lib/supabase/client';
+import { deleteChapterWithCleanup } from '@/features/memories/services/media.service';
 import type { Chapter } from '@/features/chapters/types/chapter.types';
 
 export async function getChapters(coupleId: string): Promise<Chapter[]> {
@@ -44,9 +45,7 @@ export async function updateChapter(id: string, input: Partial<Omit<Chapter, 'id
 }
 
 export async function deleteChapter(id: string): Promise<void> {
-  const supabase = getSupabaseClient();
-  const { error } = await supabase.from('chapters').delete().eq('id', id);
-  if (error) throw error;
+  await deleteChapterWithCleanup(id);
 }
 
 export async function reorderChapters(orderedIds: string[]): Promise<void> {

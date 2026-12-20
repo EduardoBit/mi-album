@@ -1,13 +1,19 @@
 import { useEffect, useState } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
+import { toast } from 'sonner';
 import { getHomeData } from '@/features/home/services/home.service';
 import {
-  countMediaOfMemories,
-  deleteMediaAsset,
-  deleteMediaAssets,
+  cleanupMediaOfDeletedMemories,
+  countMediaOfDeletedMemories,
+  deleteMediaAssetSafely,
   getDeletedMemoryIds,
+  getMediaAssetUsage,
   getMediaOfMemories,
+  getPendingMediaCleanup,
   getSignedUrl,
+  retryMediaCleanup,
+  MediaCleanupQueuedError,
+  type MediaCleanupQueueItem,
 } from '@/features/memories/services/media.service';
 import { getSupabaseClient } from '@/lib/supabase/client';
 import { VideoPlayer } from '@/features/media/components/VideoPlayer';
@@ -40,7 +46,6 @@ function normalizeType(a: MediaAsset): MediaAsset['media_type'] {
 
 export function MediaGallery() {
   const { data: home } = useQuery({ queryKey: ['home-data'], queryFn: getHomeData });
-  const queryClient = useQueryClient();
   const coupleId = (home as { couple_id: string } | null)?.couple_id;
   const [items, setItems] = useState<Item[]>([]);
   const [total, setTotal] = useState(0);
@@ -51,6 +56,9 @@ export function MediaGallery() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [lightbox, setLightbox] = useState<{ url: string; name: string } | null>(null);
   const [deletedMediaCount, setDeletedMediaCount] = useState(0);
+  const [usage, setUsage] = useState<Map<string, string>>(new Map());
+  const [pendingCleanup, setPendingCleanup] = useState<MediaCleanupQueueItem[]>([]);
+  const [retrying, setRetrying] = useState(false);
   const [cleaning, setCleaning] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<{ item?: Item; cleanupAssets?: MediaAsset[] } | null>(null);
@@ -103,8 +111,7 @@ export function MediaGallery() {
         setPage(0);
         void (async () => {
           try {
-            const ids = await getDeletedMemoryIds(coupleId);
-            const n = await countMediaOfMemories(coupleId, ids);
+            const n = await countMediaOfDeletedMemories(coupleId);
             if (!cancelled) setDeletedMediaCount(n);
           } catch {
             if (!cancelled) setDeletedMediaCount(0);
@@ -118,6 +125,42 @@ export function MediaGallery() {
     })();
     return () => { cancelled = true; };
   }, [coupleId, filter]);
+
+  useEffect(() => {
+    if (!items.length) {
+      setUsage(new Map());
+      return;
+    }
+    let cancelled = false;
+    getMediaAssetUsage(items.map((i) => i.asset.id))
+      .then((map) => { if (!cancelled) setUsage(map); })
+      .catch(() => { if (!cancelled) setUsage(new Map()); });
+    return () => { cancelled = true; };
+  }, [items]);
+
+  useEffect(() => {
+    if (!coupleId) {
+      setPendingCleanup([]);
+      return;
+    }
+    let cancelled = false;
+    getPendingMediaCleanup(coupleId)
+      .then((rows) => { if (!cancelled) setPendingCleanup(rows); })
+      .catch(() => { if (!cancelled) setPendingCleanup([]); });
+    return () => { cancelled = true; };
+  }, [coupleId, deletedMediaCount]);
+
+  const loadPendingCleanup = async () => {
+    if (!coupleId) {
+      setPendingCleanup([]);
+      return;
+    }
+    try {
+      setPendingCleanup(await getPendingMediaCleanup(coupleId));
+    } catch {
+      setPendingCleanup([]);
+    }
+  };
 
   const loadMore = async () => {
     if (loadingMore || items.length >= total) return;
@@ -150,19 +193,49 @@ export function MediaGallery() {
     setPendingDelete({ cleanupAssets: orphans });
   };
 
+  const handleRetryCleanup = async () => {
+    if (!coupleId || retrying) return;
+    setRetrying(true);
+    try {
+      const result = await retryMediaCleanup(coupleId);
+      if (result.done > 0) toast.success(`Se limpiaron ${result.done} archivos del almacenamiento.`);
+      if (result.queued > 0 || result.failed > 0) {
+        toast.warning(`Quedan ${result.queued + result.failed} archivos pendientes de reintento.`);
+      }
+      await loadPendingCleanup();
+      const { rows, count } = await fetchPage(0, filter);
+      setItems(rows);
+      setTotal(count);
+      setPage(0);
+    } catch {
+      toast.error('No se pudo reintentar la limpieza.');
+    } finally {
+      setRetrying(false);
+    }
+  };
+
   const confirmPendingDelete = async () => {
     if (!pendingDelete) return;
     if (pendingDelete.cleanupAssets) {
       setCleaning(true);
       setLoadError(null);
       try {
-        await deleteMediaAssets(pendingDelete.cleanupAssets);
-        void queryClient.invalidateQueries({ queryKey: ['memories'] });
-        setDeletedMediaCount(0);
+        const result = await cleanupMediaOfDeletedMemories(coupleId!);
+        const remaining = await countMediaOfDeletedMemories(coupleId!).catch(() => 0);
+        setDeletedMediaCount(remaining);
+        if (result.kept > 0) {
+          toast.info(`Se eliminaron ${result.deleted} fotos y se conservaron ${result.kept} por estar en uso.`);
+        } else if (result.deleted > 0) {
+          toast.success(`Se eliminaron ${result.deleted} fotos de recuerdos borrados.`);
+        }
+        if (result.queued.length) {
+          toast.info('Algunos archivos quedaron pendientes de borrado físico. Usa "Reintentar limpieza" para terminarlo.');
+        }
         const { rows, count } = await fetchPage(0, filter);
         setItems(rows);
         setTotal(count);
         setPage(0);
+        await loadPendingCleanup();
       } catch {
         setLoadError('No se pudo completar la limpieza. Inténtalo de nuevo.');
       } finally {
@@ -175,12 +248,23 @@ export function MediaGallery() {
       const it = pendingDelete.item;
       setDeletingId(it.asset.id);
       try {
-        await deleteMediaAsset(it.asset.id, it.asset.storage_path);
-        void queryClient.invalidateQueries({ queryKey: ['memories'] });
-        setItems((prev) => prev.filter((x) => x.asset.id !== it.asset.id));
-        setTotal((t) => Math.max(0, t - 1));
-      } catch {
-        setLoadError('No se pudo eliminar el archivo. Inténtalo de nuevo.');
+        await deleteMediaAssetSafely(it.asset.id);
+        const { rows, count } = await fetchPage(page, filter);
+        setItems(rows);
+        setTotal(count);
+        await loadPendingCleanup();
+      } catch (err) {
+        if (err instanceof MediaCleanupQueuedError) {
+          const { rows, count } = await fetchPage(page, filter);
+          setItems(rows);
+          setTotal(count);
+          await loadPendingCleanup();
+          toast.info('Archivo eliminado; el almacenamiento se limpiará automáticamente.');
+        } else if (err instanceof Error && err.message.includes('todavía está en uso')) {
+          toast.error('Este archivo está en uso por un recuerdo, viaje o portada y no se puede eliminar desde Multimedia.');
+        } else {
+          setLoadError('No se pudo eliminar el archivo. Inténtalo de nuevo.');
+        }
       } finally {
         setDeletingId(null);
         setPendingDelete(null);
@@ -224,6 +308,15 @@ export function MediaGallery() {
             {cleaning ? 'Limpiando…' : `Eliminar fotos de recuerdos borrados (${deletedMediaCount})`}
           </button>
         )}
+        {pendingCleanup.length > 0 && (
+          <button
+            onClick={() => { void handleRetryCleanup(); }}
+            disabled={retrying}
+            className="ml-2 px-3 py-1 rounded-lg text-sm border border-[#B08D57] text-[#B08D57] bg-surface hover:bg-[#EFE9DF] disabled:opacity-60"
+          >
+            {retrying ? 'Reintentando…' : `Reintentar limpieza (${pendingCleanup.length})`}
+          </button>
+        )}
       </div>
       {loading && <p className="text-muted text-center mt-8">Cargando multimedia…</p>}
       {!loading && loadError && <p className="text-sm text-red-600 text-center mt-8">{loadError}</p>}
@@ -233,7 +326,13 @@ export function MediaGallery() {
           const type = it.asset.media_type;
           const dateText = formatMediaDate(it.asset.created_at);
           return (
-            <div key={it.asset.id} className="rounded-2xl bg-surface border border-primary/50 overflow-hidden p-2 h-full flex flex-col" title={it.asset.original_name}>
+            <div key={it.asset.id} className="relative rounded-2xl bg-surface border border-primary/50 overflow-hidden p-2 h-full flex flex-col" title={it.asset.original_name}>
+              <span
+                className="absolute top-3 right-3 z-10 max-w-[55%] truncate rounded bg-black/70 px-2 py-0.5 text-[10px] font-medium text-white"
+                title={usage.get(it.asset.id) ?? 'Archivo independiente'}
+              >
+                {usage.get(it.asset.id) ?? 'Archivo independiente'}
+              </span>
               {type === 'IMAGE' && (
                 <button type="button" className="block w-full" onClick={() => setLightbox({ url: it.url, name: it.asset.original_name })} aria-label={`Ver ${it.asset.original_name} en grande`}>
                   <img
@@ -332,7 +431,7 @@ export function MediaGallery() {
           pendingDelete?.cleanupAssets
             ? `Se eliminarán ${pendingDelete.cleanupAssets.length} archivos de recuerdos ya borrados. Ocupan espacio en el almacenamiento y no se pueden recuperar.`
             : pendingDelete?.item
-              ? `Vas a eliminar «${pendingDelete.item.asset.original_name}». También se borrará el archivo almacenado y no se podrá recuperar.`
+              ? `Vas a eliminar «${pendingDelete.item.asset.original_name}» (${usage.get(pendingDelete.item.asset.id) ?? 'Archivo independiente'}). Si todavía se usa en un recuerdo, viaje o portada, se conservará. También se borrará el archivo almacenado y no se podrá recuperar.`
               : ''
         }
         confirmLabel={pendingDelete?.cleanupAssets ? 'Eliminar todo' : 'Eliminar'}

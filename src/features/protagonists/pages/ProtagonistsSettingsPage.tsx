@@ -6,9 +6,8 @@ import { Link } from 'react-router';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { QUIZ_QUESTIONS } from '@/features/protagonists/types/protagonist.types';
 import type { ProfileRole, QuizAnswers } from '@/features/protagonists/types/protagonist.types';
-import { uploadMedia } from '@/features/memories/services/media.service';
+import { uploadMedia, getSignedUrl, deleteMediaAssetSafely } from '@/features/memories/services/media.service';
 import { getSupabaseClient } from '@/lib/supabase/client';
-import { getSignedUrl } from '@/features/memories/services/media.service';
 import { findMyProfile } from '@/features/protagonists/services/protagonists.service';
 import { PageContainer } from '@/components/layout/PageContainer';
 
@@ -265,11 +264,28 @@ export function ProtagonistsSettingsPage() {
     if (file.size > 15 * 1024 * 1024) { toast.error('Máximo 15 MB'); return; }
     setPortraitFile(file);
     setPortraitUploading(true);
+    let created: { id: string } | null = null;
     try {
       const asset = await uploadMedia({ coupleId, memoryId: null, file, userId: user.id });
+      created = asset;
+      const previous = activeTab === 'BOTH'
+        ? null
+        : profiles?.find((p) => p.role === activeTab)?.portrait_media_id ?? null;
       await save.mutateAsync({ role: activeTab, userId: user.id, input: { portrait_media_id: asset.id } });
+      if (previous) {
+        try {
+          await deleteMediaAssetSafely(previous);
+        } catch (err) {
+          if (!(err instanceof Error && err.message.includes('todavía está en uso'))) {
+            console.warn('No se pudo limpiar el retrato anterior:', err);
+          }
+        }
+      }
       toast.success('Retrato actualizado');
     } catch (err) {
+      if (created) {
+        try { await deleteMediaAssetSafely(created.id); } catch { /* best effort */ }
+      }
       toast.error(err instanceof Error ? err.message : 'Error al subir');
     } finally {
       setPortraitUploading(false);
@@ -283,11 +299,26 @@ export function ProtagonistsSettingsPage() {
     if (file.size > 15 * 1024 * 1024) { toast.error('Máximo 15 MB'); return; }
     setFirstPhotoFile(file);
     setFirstPhotoUploading(true);
+    let created: { id: string } | null = null;
     try {
       const asset = await uploadMedia({ coupleId, memoryId: null, file, userId: user.id });
+      created = asset;
+      const previous = profiles?.find((p) => p.role === 'BOTH')?.first_photo_media_id ?? null;
       await save.mutateAsync({ role: 'BOTH', userId: user.id, input: { first_photo_media_id: asset.id } });
+      if (previous) {
+        try {
+          await deleteMediaAssetSafely(previous);
+        } catch (err) {
+          if (!(err instanceof Error && err.message.includes('todavía está en uso'))) {
+            console.warn('No se pudo limpiar la foto anterior:', err);
+          }
+        }
+      }
       toast.success('Foto actualizada');
     } catch (err) {
+      if (created) {
+        try { await deleteMediaAssetSafely(created.id); } catch { /* best effort */ }
+      }
       toast.error(err instanceof Error ? err.message : 'Error al subir');
     } finally {
       setFirstPhotoUploading(false);
@@ -301,11 +332,26 @@ export function ProtagonistsSettingsPage() {
     if (file.size > 15 * 1024 * 1024) { toast.error('Máximo 15 MB'); return; }
     setPresentationFile(file);
     setPresentationUploading(true);
+    let created: { id: string } | null = null;
     try {
       const asset = await uploadMedia({ coupleId, memoryId: null, file, userId: user.id });
+      created = asset;
+      const previous = profiles?.find((p) => p.role === 'BOTH')?.presentation_media_id ?? null;
       await save.mutateAsync({ role: 'BOTH', userId: user.id, input: { presentation_media_id: asset.id } });
+      if (previous) {
+        try {
+          await deleteMediaAssetSafely(previous);
+        } catch (err) {
+          if (!(err instanceof Error && err.message.includes('todavía está en uso'))) {
+            console.warn('No se pudo limpiar la foto de presentación anterior:', err);
+          }
+        }
+      }
       toast.success('Foto de presentación actualizada');
     } catch (err) {
+      if (created) {
+        try { await deleteMediaAssetSafely(created.id); } catch { /* best effort */ }
+      }
       toast.error(err instanceof Error ? err.message : 'Error al subir');
     } finally {
       setPresentationUploading(false);

@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
 import { getHomeData } from '@/features/home/services/home.service';
 import { getSupabaseClient } from '@/lib/supabase/client';
 import { PageContainer } from '@/components/layout/PageContainer';
 import { CapsuleModal } from '@/features/capsules/components/CapsuleModal';
 import { Plus, Trash2, Lock, Hourglass, Pencil, Download } from 'lucide-react';
 import type { CapsuleItemType } from '@/features/capsules/components/CapsuleModal';
+import { deleteCapsuleWithMedia } from '@/features/memories/services/media.service';
 
 type CapsuleItem = {
   id: string;
@@ -117,10 +119,13 @@ export function TimeCapsulesPage() {
     if (!pendingDelete) return;
     setDeleting(true);
     try {
-      const supabase = getSupabaseClient();
-      const { error } = await supabase.from('time_capsules').delete().eq('id', pendingDelete);
-      if (error) throw error;
+      const result = await deleteCapsuleWithMedia(pendingDelete);
       void queryClient.invalidateQueries({ queryKey: ['capsules'] });
+      if (result.queued.length) {
+        toast.info('Cápsula eliminada; algunos archivos quedaron pendientes de borrado físico.');
+      }
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'No se pudo eliminar la cápsula.');
     } finally {
       setDeleting(false);
       setPendingDelete(null);

@@ -4,7 +4,7 @@ import { toast } from 'sonner';
 import { useChapters } from '@/features/chapters/hooks/useChapters';
 import { countMemoriesByChapter } from '@/features/chapters/services/chapters.service';
 import { getSupabaseClient } from '@/lib/supabase/client';
-import { getSignedUrl, uploadMedia, deleteMediaAsset } from '@/features/memories/services/media.service';
+import { getSignedUrl, uploadMedia, replaceMediaReference } from '@/features/memories/services/media.service';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { PageContainer } from '@/components/layout/PageContainer';
 
@@ -193,16 +193,17 @@ export function ChaptersPage() {
     });
     if (coverFile && user) {
       setCoverUploading(true);
-      let createdCover: { id: string; storage_path: string } | null = null;
       try {
         const asset = await uploadMedia({ coupleId, memoryId: null, file: coverFile, userId: user.id });
-        createdCover = { id: asset.id, storage_path: asset.storage_path };
-        await update.mutateAsync({ id: chapter.id, input: { cover_media_id: asset.id } });
+        await replaceMediaReference({
+          table: 'chapters',
+          id: chapter.id,
+          column: 'cover_media_id',
+          newMediaId: asset.id,
+          previousMediaId: null,
+        });
         toast.success('Fotografía de portada guardada');
       } catch (err) {
-        if (createdCover) {
-          try { await deleteMediaAsset(createdCover.id, createdCover.storage_path); } catch { /* noop */ }
-        }
         toast.error(err instanceof Error ? err.message : 'No se pudo guardar la portada');
       } finally {
         setCoverUploading(false);
@@ -227,16 +228,18 @@ export function ChaptersPage() {
     });
     if (coverFile && user) {
       setCoverUploading(true);
-      let created: { id: string; storage_path: string } | null = null;
+      const previousCover = chapters?.find((c) => c.id === editingId)?.cover_media_id ?? null;
       try {
         const asset = await uploadMedia({ coupleId: coupleId!, memoryId: null, file: coverFile, userId: user.id });
-        created = { id: asset.id, storage_path: asset.storage_path };
-        await update.mutateAsync({ id: editingId, input: { cover_media_id: asset.id } });
+        await replaceMediaReference({
+          table: 'chapters',
+          id: editingId,
+          column: 'cover_media_id',
+          newMediaId: asset.id,
+          previousMediaId: previousCover,
+        });
         toast.success('Fotografía de portada actualizada');
       } catch (err) {
-        if (created) {
-          try { await deleteMediaAsset(created.id, created.storage_path); } catch { /* noop */ }
-        }
         toast.error(err instanceof Error ? err.message : 'No se pudo guardar la portada');
       } finally {
         setCoverUploading(false);

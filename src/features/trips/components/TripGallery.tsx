@@ -2,7 +2,8 @@ import { useState, useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { getHomeData } from '@/features/home/services/home.service';
 import { getMemories, setMemoryTrip, getMediaByMemory } from '@/features/memories/services/memories.service';
-import { getSignedUrl, uploadMedia } from '@/features/memories/services/media.service';
+import { getSignedUrl, uploadMedia, replaceMediaReference } from '@/features/memories/services/media.service';
+import { toast } from 'sonner';
 import { validateFiles } from '@/features/memories/schemas/memory.schema';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { useTrips } from '@/features/trips/hooks/useTrips';
@@ -117,6 +118,20 @@ export function TripGallery({ tripId, coverMediaId }: { tripId: string; coverMed
     queryClient.invalidateQueries({ queryKey: ['memories'] });
   };
 
+  const setCover = async (mediaId: string) => {
+    try {
+      await replaceMediaReference({
+        table: 'trips',
+        id: tripId,
+        column: 'cover_media_id',
+        newMediaId: mediaId,
+        previousMediaId: coverMediaId ?? null,
+      });
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'No se pudo actualizar la portada');
+    }
+  };
+
   const directPathSet = new Set(directPhotos.map((p) => p.storage_path));
   const memoryOnlyPhotos = memoryPhotos.filter((p) => !directPathSet.has(p.storage_path));
 
@@ -133,7 +148,7 @@ export function TripGallery({ tripId, coverMediaId }: { tripId: string; coverMed
                   <p className="text-[11px] text-secondary">Portada ✦</p>
                 ) : (
                   <button
-                    onClick={() => void updateTrip.mutateAsync({ id: tripId, input: { cover_media_id: p.id } })}
+                    onClick={() => void setCover(p.id)}
                     disabled={updateTrip.isPending}
                     className="text-[11px] text-secondary hover:underline disabled:opacity-50"
                   >
@@ -170,7 +185,7 @@ export function TripGallery({ tripId, coverMediaId }: { tripId: string; coverMed
                   <p className="text-[11px] text-secondary">Portada ✦</p>
                 ) : (
                   <button
-                    onClick={() => void updateTrip.mutateAsync({ id: tripId, input: { cover_media_id: p.id } })}
+                    onClick={() => void setCover(p.id)}
                     disabled={updateTrip.isPending}
                     className="text-[11px] text-secondary hover:underline disabled:opacity-50"
                   >
