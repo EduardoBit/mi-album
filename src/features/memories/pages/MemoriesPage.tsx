@@ -11,7 +11,7 @@ import {
   MEMORY_CATEGORY_LABELS,
   MOMENT_TYPE_LABELS,
 } from '@/features/memories/types/memory.types';
-import { Pencil, Trash2, Heart } from 'lucide-react';
+import { Pencil, Trash2, Heart, Plus } from 'lucide-react';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 
@@ -82,7 +82,7 @@ export function MemoriesPage() {
             onClick={() => { setEditingId(null); setOpenModal(true); }}
             className="inline-flex items-center gap-2 rounded-full bg-[#B08D57] text-[#FAF8F5] px-5 py-2.5 text-sm font-medium shadow-md hover:bg-[#9A7A4E] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B08D57]"
           >
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4" aria-hidden="true"><path d="M12 2c5.523 0 10 4.477 10 10s-4.477 10-10 10S2 17.523 2 12 6.477 2 12 2" /><polyline points="12 6 12 12 16 12" /></svg>
+            <Plus className="w-4 h-4" aria-hidden="true" />
             Nuevo recuerdo
           </button>
         </div>
@@ -110,7 +110,7 @@ export function MemoriesPage() {
                     <img src={mediaUrls[m.id].url} alt={m.title} className="w-full h-full object-cover" />
                   </button>
                   {future && (
-                    <span className="absolute top-3 right-3 z-10 inline-flex items-center gap-1 px-2 py-1 rounded-full text-[10px] font-medium uppercase tracking-[0.14em] backdrop-blur-sm bg-black/45 text-white">
+                    <span className="absolute top-3 left-3 z-10 inline-flex items-center gap-1 px-2 py-1 rounded-full text-[10px] font-medium uppercase tracking-[0.14em] backdrop-blur-sm bg-black/45 text-white">
                       Próximo viaje
                     </span>
                   )}
@@ -138,7 +138,7 @@ export function MemoriesPage() {
                 <div className="relative w-full h-48 overflow-hidden">
                   <VideoPlayer src={mediaUrls[m.id].url} />
                   {future && (
-                    <span className="absolute top-3 right-3 z-10 inline-flex items-center gap-1 px-2 py-1 rounded-full text-[10px] font-medium uppercase tracking-[0.14em] backdrop-blur-sm bg-black/45 text-white">
+                    <span className="absolute top-3 left-3 z-10 inline-flex items-center gap-1 px-2 py-1 rounded-full text-[10px] font-medium uppercase tracking-[0.14em] backdrop-blur-sm bg-black/45 text-white">
                       Próximo viaje
                     </span>
                   )}
@@ -166,7 +166,7 @@ export function MemoriesPage() {
                 <div className="relative w-full h-48 overflow-hidden">
                   <AudioPlayer src={mediaUrls[m.id].url} />
                   {future && (
-                    <span className="absolute top-3 right-3 z-10 inline-flex items-center gap-1 px-2 py-1 rounded-full text-[10px] font-medium uppercase tracking-[0.14em] backdrop-blur-sm bg-black/45 text-white">
+                    <span className="absolute top-3 left-3 z-10 inline-flex items-center gap-1 px-2 py-1 rounded-full text-[10px] font-medium uppercase tracking-[0.14em] backdrop-blur-sm bg-black/45 text-white">
                       Próximo viaje
                     </span>
                   )}

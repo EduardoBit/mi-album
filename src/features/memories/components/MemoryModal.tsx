@@ -148,7 +148,7 @@ export function MemoryModal({ initial, coupleId, onDone }: MemoryModalProps) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
-      <div className="bg-[#FAF7F2] border border-[#EAE3D8] rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-xl">
+        <div className="bg-[#FAF7F2] border border-[#EAE3D8] rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto [scrollbar-width:thin] [scrollbar-color:#B08D57_transparent] shadow-xl">
         <div className="p-6 border-b border-[#EAE3D8] flex items-center justify-between">
           <h2 className="font-display text-lg font-semibold text-[#3D352E]">
             {initial ? 'Editar recuerdo' : 'Nuevo recuerdo'}
@@ -303,6 +303,7 @@ export function MemoryModal({ initial, coupleId, onDone }: MemoryModalProps) {
                 checked={isFavorite}
                 onChange={(e) => setIsFavorite(e.target.checked)}
                 id="mem-favorite"
+                className="accent-[#A6895D]"
               />
               <label htmlFor="mem-favorite" className="text-[10px] uppercase tracking-[0.16em] font-medium text-[#8C7B65]">Destacado ✦</label>
             </div>
@@ -312,6 +313,7 @@ export function MemoryModal({ initial, coupleId, onDone }: MemoryModalProps) {
                 checked={showInTimeline}
                 onChange={(e) => setShowInTimeline(e.target.checked)}
                 id="mem-timeline"
+                className="accent-[#A6895D]"
               />
               <label htmlFor="mem-timeline" className="text-[10px] uppercase tracking-[0.16em] font-medium text-[#8C7B65]">Mostrar en línea del tiempo</label>
             </div>
@@ -321,6 +323,7 @@ export function MemoryModal({ initial, coupleId, onDone }: MemoryModalProps) {
                 checked={showInMoments}
                 onChange={(e) => setShowInMoments(e.target.checked)}
                 id="mem-moments"
+                className="accent-[#A6895D]"
               />
               <label htmlFor="mem-moments" className="text-[10px] uppercase tracking-[0.16em] font-medium text-[#8C7B65]">Mostrar en pequeños momentos</label>
             </div>
