@@ -311,12 +311,13 @@ export function ChaptersPage() {
           <p className="text-center text-[#8C7B65]">Aún no hay etapas. Crea la primera para comenzar tu historia.</p>
         </div>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {chapters!.map((ch, idx) => (
+        <div className="max-w-5xl mx-auto">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 justify-center">
+            {chapters!.map((ch, idx) => (
             <div key={ch.id} className="rounded-2xl bg-surface border border-primary/50 p-5 flex flex-col">
-              <div className="relative -mt-5 -mx-5 h-24 md:h-32 rounded-t-lg overflow-hidden">
+              <div className="relative -mt-5 -mx-5 h-32 md:h-40 rounded-t-lg overflow-hidden">
                 {coverUrls[ch.id] ? (
-                  <img src={coverUrls[ch.id]} alt="Portada" className="w-full h-full object-cover" />
+                  <img src={coverUrls[ch.id]} alt="Portada" className="w-full h-full object-cover object-center" />
                 ) : (
                   <div className="w-full h-full bg-[#F7F1E9] flex items-center justify-center text-[#B08D57]/30">
                     <Pencil className="w-8 h-8" aria-hidden="true" />
@@ -355,12 +356,13 @@ export function ChaptersPage() {
             </div>
           ))}
         </div>
+        </div>
       )}
 
       {/* Create / Edit Modal */}
       {(openCreate || openEdit) && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
-          <div className="bg-[#FAF7F2] border border-[#EAE3D8] rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-xl">
+          <div className="bg-[#FAF7F2] border border-[#EAE3D8] rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto [scrollbar-width:thin] [scrollbar-color:#B08D57_transparent] shadow-xl">
             <div className="p-6 border-b border-[#EAE3D8] flex items-center justify-between">
               <h2 className="font-display text-lg font-semibold text-[#3D352E]">
                 {openEdit ? 'Editar etapa' : 'Nueva etapa'}
