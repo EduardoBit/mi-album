@@ -14,7 +14,7 @@ import { VideoPlayer } from '@/features/media/components/VideoPlayer';
 import { AudioPlayer } from '@/features/media/components/AudioPlayer';
 import { ConfirmModal } from '@/components/ui/ConfirmModal';
 import type { MediaAsset } from '@/features/memories/types/memory.types';
-import { Plus, Trash2 } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 
 type Item = { asset: MediaAsset; url: string; thumbUrl?: string };
 type Filter = 'ALL' | 'IMAGE' | 'VIDEO' | 'AUDIO';
@@ -199,13 +199,6 @@ export function MediaGallery() {
             {items.length} archivo{items.length !== 1 ? 's' : ''}
           </span>
         </div>
-        <button
-          className="flex items-center gap-2 rounded-lg bg-[#B08D57] text-[#FAF8F5] px-4 py-2 text-sm font-medium shadow-sm hover:bg-[#9A7A4E] transition-colors"
-          aria-label="Subir archivo"
-        >
-          <Plus className="w-4 h-4" aria-hidden="true" />
-          Subir archivo
-        </button>
       </div>
 
       <div className="flex flex-wrap gap-2">
