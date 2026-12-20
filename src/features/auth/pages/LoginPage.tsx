@@ -29,13 +29,13 @@ export function LoginPage() {
     <main className="min-h-screen flex items-center justify-center px-6 bg-[#FAF7F2]">
       <div className="w-full max-w-3xl rounded-2xl bg-white border border-[#E8E0D5] shadow-xl overflow-hidden flex flex-col sm:flex-row">
         {/* Columna izquierda: identidad visual */}
-        <div className="sm:w-1/3 bg-[#EFE9DF] p-8 sm:p-12 flex flex-col items-center justify-center space-y-4 border-r border-[#D8CFC2] sm:border-r sm:border-b-0 sm:border-t-0 sm:border-l-0">
-          <div className="w-12 h-12 rounded-xl bg-[#B08D57] flex items-center justify-center text-white">
-            <BookOpen className="w-6 h-6" aria-hidden="true" />
+        <div className="sm:w-1/3 bg-[#EFE9DF] p-4 sm:p-12 flex flex-col items-center justify-center space-y-4 border-r border-[#D8CFC2] sm:border-r sm:border-b-0 sm:border-t-0 sm:border-l-0">
+          <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-[#B08D57] flex items-center justify-center text-white">
+            <BookOpen className="w-5 h-5 sm:w-6 sm:h-6" aria-hidden="true" />
             <Heart className="w-3 h-3 -mt-1 ml-1 text-white opacity-90" aria-hidden="true" />
           </div>
           <h2 className="font-display text-xl font-semibold text-text">Our Little Universe</h2>
-          <p className="text-sm italic text-[#6E6255] text-center leading-relaxed">
+          <p className="text-sm italic text-[#6E6255] text-center whitespace-nowrap leading-relaxed">
             «Nuestra Historia de Amor»
           </p>
         </div>
